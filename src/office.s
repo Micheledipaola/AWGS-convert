@@ -9,43 +9,6 @@
 DCP      = $60                  ; dp: a block of the paragraphs' table
 DCBLKS   = 16                   ; at most: 16384 paragraphs each
 
-* ---- what is common ----
-* A: a word to the file; Y bytes at X; X zeros
-wput     pha
-         jsr cvput
-         pla
-         xba
-         jmp cvput
-bput     cpy #0
-         beq :r
-:l       lda: 0,x
-         phx
-         phy
-         jsr cvput
-         ply
-         plx
-         inx
-         dey
-         bne :l
-:r       rts
-zput     cpx #0
-         beq :r
-:l       phx
-         lda #0
-         jsr cvput
-         plx
-         dex
-         bne :l
-:r       rts
-* where the file is -> cfpos
-cfwhere  lda cvtot
-         clc
-         adc cvop
-         sta cfpos
-         lda cvtot+2
-         adc #0
-         sta cfpos+2
-         rts
 * zeros up to a multiple of 512
 cfpad    jsr cfwhere
          lda cfpos
@@ -247,29 +210,6 @@ cfend    jsr cfpad
          bcc :l
          rts
 CFLIST   = 76
-* go on writing from X:A (what is in the buffer goes first)
-cfseek   pha
-         phx
-         jsr cvflush
-         pla
-         sta cfmk+8
-         sta cvtot+2
-         pla
-         sta cfmk+6
-         sta cvtot
-         lda cvwr+2
-         sta cfmk+2
-         GSOS $2016;cfmk        ; SetMark
-         bcc :r
-         ldx cverr
-         bne :r
-         sta cverr
-:r       rts
-cfmk     dw 3
-         dw 0
-         dw 0                   ; from the start of the file
-         adrl 0
-cfpos    adrl 0
 cfstart  adrl 0
 cftmp    dw 0
 cfn      dw 0
@@ -565,13 +505,6 @@ dcend    lda cverr
          plx
          inx
          bra :pn1
-* a long at X
-lput     phx
-         lda: 0,x
-         jsr wput
-         plx
-         lda: 2,x
-         jmp wput
 * a part of the tables: fibt+X gets where it starts, then its length
 dcbeg    stx dcfb
          jsr dcwh

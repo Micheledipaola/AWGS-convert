@@ -327,35 +327,9 @@ rtfget   jsr rtb
          cmp #$80
          bcs :u1
          brl :out
-:u1      ldx #0
-:u       lda cvuni,x
-         beq :u0
-         cmp rtn
-         beq :uf
-         inx
-         inx
-         inx
-         bra :u
-:u0      lda rtn                ; Latin 1: as Windows's
-         cmp #$A0
-         bcc :uq
-         cmp #$100
-         bcs :uq
-         tax
-         lda cvtin+256-$80,x
-         and #$00FF
-         bne :uo
-:uq      lda rtn                ; (accents that go on the letter before)
-         cmp #$0300
-         bcc :uq1
-         cmp #$0370
-         bcc :none2
-:uq1     inc cvloss
-         lda #'?'
-         bra :uo
-:uf      lda cvuni+2,x
-         and #$00FF
-:uo      brl :out
+:u1      jsr cvunic
+         bcs :none2
+         brl :out
 :a9      lda rtn                ; 9: \bin: bytes to pass over
 :b       beq :none2
          pha
@@ -366,6 +340,44 @@ rtfget   jsr rtb
          bra :b
 :a10     sec
          rts
+* the Unicode character A as the IIgs has it (or ?, counted); C set: none (an
+* accent that goes on the letter before)
+cvunic   cmp #$80
+         bcc :r
+         sta cvunn
+         ldx #0
+:u       lda cvuni,x
+         beq :u0
+         cmp cvunn
+         beq :uf
+         inx
+         inx
+         inx
+         bra :u
+:u0      lda cvunn              ; Latin 1: as Windows's
+         cmp #$A0
+         bcc :uq
+         cmp #$100
+         bcs :uq
+         tax
+         lda cvtin+256-$80,x
+         and #$00FF
+         bne :ok
+:uq      lda cvunn
+         cmp #$0300
+         bcc :uq1
+         cmp #$0370
+         bcs :uq1
+         sec
+         rts
+:uq1     inc cvloss
+         lda #'?'
+         bra :ok
+:uf      lda cvuni+2,x
+         and #$00FF
+:ok      clc
+:r       rts
+cvunn    dw 0
 rtal     cmp #'A'               ; C set: a letter
          bcc :r
          cmp #'Z'+1

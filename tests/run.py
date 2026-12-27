@@ -3,7 +3,7 @@ model (model.py) and with other readers of Word and Excel files.
 
     ./build.sh test
     python3 tests/run.py make BOOT.po WORK     a disk that converts by itself
-      (WORK/test0.po ... test4.po: start each; when the clock becomes
+      (WORK/test0.po ... test6.po: start each; when the clock becomes
       an arrow it has ended, and the emulator can be stopped)
     python3 tests/run.py check WORK
 
@@ -12,17 +12,17 @@ xlrd, antiword, soffice for the last checks. MIT License - (C) 2026 Michele Di P
 import os, re, struct, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../tools']
 from mkdisk import *
-import model, samples as S
+import gss, model, samples as S
 
 GUESS = 0xFF
 TX = lambda d, **k: ('doc', d, k)
-LOTUS, LCELLS, LVALUES = S.lotus()
+LOTUS, LCELLS, LVALUES = S.lotus(); LLONG, LLCELLS = S.lotus_long()
 FILES = {                                   # name: type, aux, data
  'T850': (4, 0, S.plain(S.PLAIN, 'cp850')), 'T437': (4, 0, S.plain([(t.replace('Prezzo', '╔═╕ ≥ Prezzo'), s) for t, s in S.PLAIN], 'cp437')),
  'TWIN': (4, 0, S.plain(S.PLAIN, 'cp1252')), 'TMAC': (4, 0, S.plain([(t.replace('ñ', '…'), s) for t, s in S.PLAIN], 'mac_roman', b'\r')),
  'LONG': (4, 0, S.plain(S.LONG, 'cp850')), 'RTF': (6, 0, S.rtf(S.STYLED)), 'WS4': (6, 0, S.wordstar(S.STYLED, 0)),
  'WS7': (6, 0, S.wordstar(S.STYLED, 1)), 'WP5': (6, 0, S.wp5(S.STYLED)), 'WP4': (6, 0, S.wp4(S.STYLED)),
- 'HALF': (4, 0, S.plain(S.HALF, 'cp850')), 'EMPTY': (4, 0, b'\r\n'), 'CSV': (4, 0, S.CSV.encode('cp1252')), 'BIG.CSV': (4, 0, S.BIG.encode()), 'DBF': (6, 0, S.dbf()), 'WK1': (6, 0, LOTUS)}
+ 'HALF': (4, 0, S.plain(S.HALF, 'cp850')), 'EMPTY': (4, 0, b'\r\n'), 'CSV': (4, 0, S.CSV.encode('cp1252')), 'BIG.CSV': (4, 0, S.BIG.encode()), 'DBF': (6, 0, S.dbf()), 'WK1': (6, 0, LOTUS), 'WKL': (6, 0, LLONG)}
 JOBS = [                                    # source, cvfrom, cvto, new file, what it must be
  ('T850', 0, 14, 'D.T850', TX(S.PLAIN, par = 0)), ('T437', 1, 14, 'D.T437', None), ('TWIN', 2, 14, 'D.TWIN', TX(S.PLAIN, par = 0)),
  ('TMAC', 3, 14, 'D.TMAC', None), ('RTF', GUESS, 14, 'D.RTF', TX(S.STYLED)), ('WS4', GUESS, 14, 'D.WS4', TX(S.NOITALIC)),
@@ -37,20 +37,36 @@ JOBS = [                                    # source, cvfrom, cvto, new file, wh
  ('CSV', GUESS, 15, 'X.CSV', ('xls', S.CSV_CELLS)), ('DBF', GUESS, 15, 'X.DBF', ('xls', S.DBF_CELLS)), ('WK1', GUESS, 15, 'X.WK1', ('xls', LCELLS)),
  ('WK1', GUESS, 6, 'A.ASS', None), ('A.ASS', GUESS, 15, 'X.ASS', None), ('DBF', GUESS, 7, 'A.ADB', None), ('A.ADB', GUESS, 15, 'X.ADB', None),
  ('WK1', GUESS, 9, 'A.CSV9', None), ('WK1', GUESS, 8, 'A.CSV8', None),
- ('BIG.CSV', GUESS, 15, 'X.BIG', None), ('LONG', 0, 14, 'D.LONG', TX(S.LONG, par = 0))]
+ ('BIG.CSV', GUESS, 15, 'X.BIG', None), ('LONG', 0, 14, 'D.LONG', TX(S.LONG, par = 0)),
+ # towards AppleWorks GS, and from Word and Excel
+ ('CSV', GUESS, 16, 'G.CSV', ('gss', S.CSV_CELLS)), ('DBF', GUESS, 16, 'G.DBF', ('gss', S.DBF_CELLS)), ('WK1', GUESS, 16, 'G.WK1', ('gss', LCELLS)),
+ ('WKL', GUESS, 16, 'G.WKL', ('gss', LLCELLS)), ('WKL', GUESS, 15, 'X.WKL', ('xls', LLCELLS)), ('X.WKL', GUESS, 16, 'G.XWKL', ('gss', LLCELLS)), ('G.WKL', GUESS, 15, 'X.GWKL', ('xls', LLCELLS)),
+ ('G.WK1', GUESS, 15, 'X.GWK1', ('xls', {k: v for k, v in LCELLS.items() if k not in ((6, 2), (18, 3))})),
+ ('WK1', GUESS, 15, 'X.W', None), ('X.W', GUESS, 16, 'G.XW', ('gss', LCELLS)), ('X.W', GUESS, 9, 'C.XW', None), ('X.W', GUESS, 6, 'A.XW', None),
+ ('RTF', GUESS, 14, 'D.R1', TX(S.STYLED)), ('D.R1', GUESS, 11, 'G.R1', None), ('G.R1', GUESS, 14, 'D.R2', TX(S.STYLED)),
+ ('D.R1', GUESS, 10, 'R.R1', None), ('R.R1', GUESS, 14, 'D.R3', TX(S.STYLED)),
+ ('TWIN', 2, 14, 'D.W1', None), ('D.W1', GUESS, 5, 'W.W1', ('raw', S.plain(S.PLAIN, 'cp1252')))]
 
 def extra():
-    """AppleWorks GS spreadsheets, if there are any in WORK/ss"""
+    """AppleWorks GS spreadsheets, if there are any in WORK/ss; Word and Excel
+    files, in WORK/office"""
     d = sys.argv[-1] + '/ss'; out = {}
     if os.path.isdir(d):
         for i, n in enumerate(sorted(os.listdir(d))): out['SS%d' % i] = (0x51, 0x8010, load(d + '/' + n))
+    for i, p in enumerate(office()): out['%s%d' % (p[-3:].upper(), i)] = (6, 0, load(p))
     return out
+
+def office():
+    d = sys.argv[-1] + '/office'
+    return [d + '/' + n for n in sorted(os.listdir(d)) if n[-4:] in ('.doc', '.xls')] if os.path.isdir(d) else []
 
 def jobs(x):
     """in parts, each on its own disk, that can run at the same time"""
     i = [j[3] for j in JOBS].index
-    return [JOBS[:i('A.GWP')], JOBS[i('A.GWP'):i('A.WIN')], JOBS[i('A.WIN'):i('X.BIG')], JOBS[i('X.BIG'):],
-            [j for n in x for j in ((n, GUESS, 15, 'X.' + n, None), (n, GUESS, 8, 'C.' + n, None))]]
+    return [JOBS[:i('A.GWP')], JOBS[i('A.GWP'):i('A.WIN')], JOBS[i('A.WIN'):i('X.BIG')], JOBS[i('X.BIG'):i('G.CSV')],
+            [j for n in x if n[0] == 'S' for j in ((n, GUESS, 15, 'X.' + n, None), (n, GUESS, 8, 'C.' + n, None), (n, GUESS, 16, 'G.' + n, ('ss', x[n][2])))],
+            JOBS[i('G.CSV'):],
+            [j for n in x if n[0] != 'S' for j in ([(n, GUESS, 16, 'G.' + n, ('office', office()[int(n[3:])]))] if n[0] == 'X' else [(n, GUESS, 11, 'G.' + n, None), (n, GUESS, 10, 'R.' + n, None)])]]
 
 def make(boot, work):
     x = extra(); os.makedirs(work, exist_ok = True); d = Disk(boot); O = HERE + '/../out/test/AWGS.CONVERT'
@@ -84,8 +100,14 @@ def part(work, number, J):
         k, err, loss, cut, form = struct.unpack_from('<5H', r, i * 10); note = ''; ok = err == 0
         data = sysd[n]['data'] if n in sysd else b''
         if ok:
-            name = work + '/new/' + n + {14: '.doc', 15: '.xls', 10: '.rtf', 8: '.csv', 9: '.csv'}.get(t, ''); open(name, 'wb').write(data)
+            name = work + '/new/' + n + {14: '.doc', 15: '.xls', 16: '.gss', 10: '.rtf', 8: '.csv', 9: '.csv'}.get(t, ''); open(name, 'wb').write(data)
             if want and want[0] == 'raw': ok = data == want[1]
+            if t == 16:                     # (the ones that AppleWorks GS makes: the texts with & and | are And, Or in ours)
+                try:
+                    g = gss.cells(data); note = '%d cells, %d formulas' % (len(g), sum(v[1] is not None for v in g.values()))
+                    w = gss.wrong(g, want[1]) if want[0] == 'gss' else gss.excel(data, want[1]) if want[0] == 'office' else gss.wrong(g, {k: v[0] for k, v in gss.cells(want[1]).items() if v[0] != ''})
+                except AssertionError as e: w = ['damaged %s' % e]
+                ok = not w; note += ''.join(' WRONG ' + z for z in w[:4])
             if want and want[0] == 'doc':
                 m = model.doc(words(want), paper = paper, **want[2]) if want[2] else model.doc(words(want), paper = paper); ok = data == m
                 if not ok:

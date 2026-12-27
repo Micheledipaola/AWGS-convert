@@ -110,6 +110,8 @@ for u in MAC + list(NEAR):
     a = near(u, enc('mac_roman'))
     if a and ord(u) >= 128: us[ord(u)] = a.encode('mac_roman')[0]
 table('cvuni', b''.join(struct.pack('<HB', k, us[k]) for k in sorted(us)) + b'\0\0')
+# and the other way, for $80-$FF: words
+table('cvmuni', b''.join(struct.pack('<H', ord(bytes([c]).decode('mac_roman'))) for c in range(128, 256)))
 # Teach: rStyleBlock 1 (one ruler, eight styles: bold 1, italic 2, underline
 # 4, then the runs, which convert.s writes) and the window ($7001)
 ruler = struct.pack('<6HI2H', 0, 0, 601, 0, 0, 0, 0, 1, 56)     # a tab every 56 pixels

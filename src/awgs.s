@@ -162,7 +162,7 @@ gscell   stz stlen
          ora #1
          jmp tbcell
 :ftx     lda cvto
-         cmp #15
+         cmp #FMTO
          bne :ftv
          lda cfout              ; the tokens are after the text
          and #$00FF
@@ -205,7 +205,7 @@ gscell   stz stlen
          bit #$4000
          beq :val
          lda cvto
-         cmp #15
+         cmp #FMTO
          bne :fv
          lda #11
          jsr gsform
@@ -271,7 +271,7 @@ gsfmt    lda gsfl
          bit #$0080             ; scientific: Excel only
          beq :1
          lda cvto
-         cmp #15
+         cmp #FMTO
          beq :d
          ldy #6
          bra :d
