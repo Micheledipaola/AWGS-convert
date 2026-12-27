@@ -1,6 +1,6 @@
 # AWGS Convert
 
-A program for the Apple IIgs (GS/OS, System 5.0.4 or later) that converts the
+A new desk accessory for the Apple IIgs (GS/OS, System 5.0.4 or later) that converts the
 files of MS-DOS programs, of AppleWorks and of AppleWorks GS, and writes Word 97
 and Excel 97 files too. In English and Italian. ([Leggimi in italiano](LEGGIMI.md))
 
@@ -8,6 +8,14 @@ and Excel 97 files too. In English and Italian. ([Leggimi in italiano](LEGGIMI.m
 |---|---|
 | **Texts:** DOS (code pages 850 and 437), Windows, GS/OS and Teach, WordStar 3 to 7, WordPerfect 4, 5 and for the IIgs, RTF, AppleWorks, AppleWorks GS | **Word 97 (.doc)**, RTF, DOS and Windows text, WordPerfect 4.2, Teach, GS/OS text, AppleWorks, AppleWorks GS, WordPerfect for the IIgs |
 | **Tables:** dBASE and FoxPro (DBF), Lotus 1-2-3 (WKS, WK1), CSV, AppleWorks data base and spreadsheet, AppleWorks GS spreadsheet | **Excel 97 (.xls)**, CSV with commas or semicolons, AppleWorks spreadsheet and data base |
+
+## Installing it
+
+Copy `AWGS.Convert` into `System/Desk.Accs` of the startup disk and restart: it
+is in the Apple menu of every desktop program with a 640-dot screen, AppleWorks
+GS too. Less than 1 KB stays in memory; the converter (64 KB) is loaded when it is
+opened and leaves when it ends, so the startup disk must be there. While it is
+open, the program's menus wait.
 
 ## What passes
 
@@ -36,12 +44,12 @@ Python 3 and [Merlin 32](https://github.com/apple2accumulator/merlin32):
 
 ## Tests
 
-`tests/run.py` makes disks with a version of the program that converts by
+`tests/run.py` makes disks with a small program (`src/test.s`) in which the same converter does by
 itself what a list says, and compares the results: Word files byte for byte with
 a separate model in Python (`tests/model.py`), Excel files through xlrd.
-Tested in GSSquared, ROM 03, System 5.0.4 and 6.0.4.
+Tested in GSSquared, ROM 03, System 5.0.4 and 6.0.4: from the Finder, and inside AppleWorks GS 1.1 in Italian (on 5.0.4).
 
-**Not tested:** a real Apple IIgs, ROM 01, Word 97 and Excel 97 themselves (the files were opened in
+**Not tested:** the messages for a 320-dot screen and for too little memory, a real Apple IIgs, ROM 01, other programs, Word 97 and Excel 97 themselves (the files were opened in
 LibreOffice, antiword and xlrd), files saved by the DOS programs: the
 test files are made by `tests/samples.py` after the formats' descriptions.
 

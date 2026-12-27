@@ -2,12 +2,16 @@ AWGS CONVERT 1.0
 
 It converts files of MS-DOS programs, AppleWorks and AppleWorks GS into Word 97, Excel 97, RTF, CSV and other formats, on the Apple IIgs. It needs System 5.0.4 or later.
 
-Installing: copy AWGS.Convert where you like. For its icon, copy AWGS.Conv.Icons into the Icons folder of your startup disk and restart.
+It is a new desk accessory: it stays in the Apple menu, also inside AppleWorks GS and the other desktop programs.
 
-Using it: choose Convert... from the File menu and open a file. The program tells what it is: if it is wrong, change "It is". Choose what to make, then Convert... and give a name. The original is never changed.
+Installing: copy AWGS.Convert into the folder System/Desk.Accs of your startup disk and restart. For its icon in the Finder, copy AWGS.Conv.Icons into the Icons folder too.
+
+Using it: choose AWGS Convert from the Apple menu and open a file. The program tells what it is: if it is wrong, change "It is". Choose what to make, then Convert... and give a name. The original is never changed.
 
 Texts: DOS (850, 437), Windows, WordStar, WordPerfect 4 and 5, RTF, Teach, AppleWorks, AppleWorks GS.
 Tables: dBASE (DBF), Lotus 1-2-3 (WKS, WK1), CSV, AppleWorks, AppleWorks GS spreadsheets.
+
+It takes little memory until you open it: then it needs about 70K, more for tables, and gives them back when it ends. While it is open the program's menus wait. It needs a program with a 640-dot screen.
 
 An AppleWorks GS data base is not read: save it as text first.
 Fonts, pictures, headers, footers and notes are left out.

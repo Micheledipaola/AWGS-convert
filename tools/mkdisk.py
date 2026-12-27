@@ -124,7 +124,7 @@ if __name__ == '__main__':
     readme = dict(en = 'Read.Me', it = 'Leggimi')
     files = []
     for l in langs:
-        d = [file('AWGS.Convert', 0xB3, 0xDB03, load('out/%s/AWGS.CONVERT' % l), load('out/%s/AWGS.CONVERT.r' % l))]
+        d = [file('AWGS.Convert', 0xB8, 0, load('out/%s/AWGS.CONVERT' % l), load('out/%s/AWGS.CONVERT.r' % l))]
         if os.path.exists('docs/disk_%s.txt' % l): d.append(file(readme.get(l, 'Read.Me'), 0x04, 0, text('docs/disk_%s.txt' % l)))
         files.append(dict(name = where.get(l, l.upper()), dir = d))
     files.append(dict(name = 'Icons', dir = [file('AWGS.Conv.Icons', 0xCA, 0, load('out/%s/AWGS.CONV.ICONS' % langs[0]))]))

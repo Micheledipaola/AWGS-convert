@@ -76,4 +76,4 @@ if __name__ == '__main__':
         for i in range(0, len(d), 32):
             f.write('%-9shex %s\n' % ('' if i else 'seticon', d[i:i + 32].hex().upper()))
     with open(sys.argv[2], 'wb') as f:
-        f.write(struct.pack('<IHI', 0, 1, 0) + bytes(16) + record('AWGS.CONVERT*', 0xB3, 0, APP, SMALL) + b'\0\0')
+        f.write(struct.pack('<IHI', 0, 1, 0) + bytes(16) + record('AWGS.CONVERT*', 0xB8, 0, APP, SMALL) + b'\0\0')

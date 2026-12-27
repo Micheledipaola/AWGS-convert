@@ -1,6 +1,6 @@
 # AWGS Convert
 
-Un programma per Apple IIgs (GS/OS, System 5.0.4 o successivo) che converte i
+Un accessorio di scrivania (NDA) per Apple IIgs (GS/OS, System 5.0.4 o successivo) che converte i
 file dei programmi MS-DOS, di AppleWorks e di AppleWorks GS, e scrive anche file
 Word 97 ed Excel 97. In inglese e in italiano. ([English](README.md))
 
@@ -8,6 +8,14 @@ Word 97 ed Excel 97. In inglese e in italiano. ([English](README.md))
 |---|---|
 | **Testi:** DOS (code page 850 e 437), Windows, GS/OS e Teach, WordStar da 3 a 7, WordPerfect 4, 5 e per IIgs, RTF, AppleWorks, AppleWorks GS | **Word 97 (.doc)**, RTF, testo DOS e Windows, WordPerfect 4.2, Teach, testo GS/OS, AppleWorks, AppleWorks GS, WordPerfect per IIgs |
 | **Tabelle:** dBASE e FoxPro (DBF), Lotus 1-2-3 (WKS, WK1), CSV, database e foglio di AppleWorks, foglio di AppleWorks GS | **Excel 97 (.xls)**, CSV con virgole o punto e virgola, foglio e database di AppleWorks |
+
+## Installazione
+
+Copia `AWGS.Convert` in `System/Desk.Accs` del disco di avvio e riavvia: lo trovi
+nel menu Mela di ogni programma con le finestre e lo schermo a 640 punti, anche
+AppleWorks GS. In memoria resta meno di 1 KB; il convertitore (64 KB) viene
+caricato quando lo apri e se ne va quando finisce, quindi il disco di avvio deve
+essere inserito. Mentre è aperto, i menu del programma aspettano.
 
 ## Che cosa passa
 
@@ -30,8 +38,10 @@ formato della pagina (`x_paper`: A4 o Letter).
 
 ## Prove
 
-Provato in GSSquared con ROM 03, su System 5.0.4 e 6.0.4. **Non provato:** un
-Apple IIgs vero, la ROM 01, Word 97 ed Excel 97 veri (i file sono stati aperti con
+Provato in GSSquared con ROM 03, su System 5.0.4 e 6.0.4: dal Finder, e dentro
+AppleWorks GS 1.1 in italiano (su 5.0.4). **Non provato:** i
+messaggi per lo schermo a 320 punti e per la poca memoria, un
+Apple IIgs vero, la ROM 01, altri programmi, Word 97 ed Excel 97 veri (i file sono stati aperti con
 LibreOffice, antiword e xlrd), file registrati dai programmi DOS originali.
 
 Compilazione, prove automatiche e origine del codice sono nel [README](README.md).

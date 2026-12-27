@@ -9,27 +9,12 @@ S = {
  'short':       "AWGS Convert",
  'long':        "AWGS Convert 1.0 (C) 2026 Michele Di Paola",
  # menus
- 'm_apple':     "@",
- 'i_about':     "About AWGS Convert...",
- 'm_file':      " File ",
- 'i_conv':      "Convert...",
- 'k_conv':      "Oo",
- 'i_close':     "Close",
- 'i_quit':      "Quit",
- 'm_edit':      " Edit ",
- 'i_undo':      "Undo",
- 'i_cut':       "Cut",
- 'i_copy':      "Copy",
- 'i_paste':     "Paste",
- 'i_clear':     "Clear",
- 'a_about':     "93|AWGS Convert 1.0\r"
-                "From MS-DOS, AppleWorks and AppleWorks GS files to Word 97, Excel 97, RTF and CSV\r\r"
-                "(C) 2026 Michele Di Paola - MIT License\r"
-                "github.com/Micheledipaola/AWGS-convert|^#0",
- # the window
+ 'a_ndmem':     "72|AWGS Convert cannot open: there is not enough memory, or its file is not where it was.|^#0",
+ 'a_nd640':     "42|AWGS Convert needs a program with a 640-dot screen.|^#0",
  'w_conv':      "  Convert  ",
- 's_name':      "AWGS Convert",
+ 's_name':      "AWGS Convert 1.0",
  's_conv':      "MS-DOS files\rto Office 97",
+ 's_copy':      "(C) 2026\rMichele Di Paola",
  'title_w':     80,             # how wide the titles of the menus are
  'l_cvfile':    "File:",
  'l_cvfrom':    "It is:",
