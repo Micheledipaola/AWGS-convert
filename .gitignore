@@ -1,0 +1,5 @@
+out/
+__pycache__/
+src/cvtabs.s
+src/offtabs.s
+src/setico.s
