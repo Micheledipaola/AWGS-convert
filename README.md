@@ -72,10 +72,11 @@ spreadsheets with `tests/gss.py`, .docx, .odt, .xlsx and .ods with `tests/modern
 this was done with 9 workbooks and 7 documents, not in this repository; the formats of 1.2 were compared with LibreOffice too, and
 tried with the files of RetroCalc, RetroDB and MouseCalc (6502retro).
 The sheets were opened in AppleWorks GS, that calculated them again to compare the values.
-Tested in GSSquared, ROM 03, System 5.0.4 and 6.0.4: from the Finder, and inside AppleWorks GS 1.1 in Italian (on 5.0.4).
+Tested on a real Apple IIgs, ROM 03, with real Office 97 documents; the files made here were opened in Microsoft Office too, besides
+LibreOffice, antiword and xlrd. In the emulators: GSSquared, ROM 03, System 5.0.4 and 6.0.4, from the Finder and inside
+AppleWorks GS 1.1 in Italian (on 5.0.4); KEGS, ROM 01, System 6.0.1 and 6.0.4, from the Finder.
 
-**Not tested:** the messages for a 320-dot screen and for too little memory, a real Apple IIgs, ROM 01, other programs, Microsoft Office itself (the files were opened in
-LibreOffice, antiword and xlrd), MouseCalc itself (its files were read back by the converter of 6502retro), a real document of MouseWrite or VisiCalc, a sheet whose cells depend on each other in a circle (AppleWorks GS
+**Not tested:** the messages for a 320-dot screen and for too little memory, a real Apple IIgs with ROM 01, other programs, MouseCalc itself (its files were read back by the converter of 6502retro), a real document of MouseWrite or VisiCalc, a sheet whose cells depend on each other in a circle (AppleWorks GS
 would not open it), files saved by the DOS programs: the
 test files are made by `tests/samples.py` after the formats' descriptions.
 

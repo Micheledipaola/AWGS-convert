@@ -63,11 +63,12 @@ formato della pagina (`x_paper`: A4 o Letter).
 
 ## Prove
 
-Provato in GSSquared con ROM 03, su System 5.0.4 e 6.0.4: dal Finder, e dentro
-AppleWorks GS 1.1 in italiano (su 5.0.4). **Non provato:** i
+Provato su un Apple IIgs vero, ROM 03, con documenti veri di Office 97; i file creati sono stati aperti anche in
+Microsoft Office, oltre che con LibreOffice, antiword e xlrd. Negli emulatori: GSSquared con ROM 03, su System 5.0.4
+e 6.0.4, dal Finder e dentro AppleWorks GS 1.1 in italiano (su 5.0.4); KEGS con ROM 01, su System 6.0.1 e 6.0.4,
+dal Finder. **Non provato:** i
 messaggi per lo schermo a 320 punti e per la poca memoria, un
-Apple IIgs vero, la ROM 01, altri programmi, Microsoft Office vero (i file sono stati aperti con
-LibreOffice, antiword e xlrd), MouseCalc vero (i suoi file sono stati riletti dal convertitore di 6502retro), documenti veri di MouseWrite e VisiCalc, un foglio con celle che dipendono l'una dall'altra in circolo
+Apple IIgs vero con ROM 01, altri programmi, MouseCalc vero (i suoi file sono stati riletti dal convertitore di 6502retro), documenti veri di MouseWrite e VisiCalc, un foglio con celle che dipendono l'una dall'altra in circolo
 (AppleWorks GS non riuscirebbe ad aprirlo), file registrati dai programmi DOS originali.
 
 ## Crediti
