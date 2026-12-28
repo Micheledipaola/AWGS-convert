@@ -17,7 +17,6 @@
 * 15 Excel 97, 16 AppleWorks GS SS. Also from 17 Word 97, 18 Excel 97: these and
 * to 16 are in the third segment, that is made from the same sources (REV = 1)
 
-CVBUF    = 8192
 CVAWW    = 76                   ; AppleWorks lines: characters at most
 CVAWP    = 59                   ; the same, lines joined into paragraphs
 A_CVERR  = 3                    ; alerts, as in ../res/app.py
@@ -31,6 +30,7 @@ A_CVTAB  = 10
 A_CVMANY = 11
 A_CVBIG  = 12
 A_CVKIND = 13
+A_CVCALC = 14
 S_CVIN   = $1007                ; strings
 S_CVOUT  = $1008
 S_EXT    = $1100                ; + cvto: the ends of the names
@@ -44,7 +44,7 @@ P_FROM   = $310                 ; the first items of the pop-up menus
 P_TO     = $340
 P_TAB    = $360
 
-         DO REV-1               ; (all this only in the segment with windows)
+         DO UI                  ; (all this only in the segment with windows)
 * the words that go into a file, once
 cvstrs   lda #S_FIELD
          ldx #stfld
@@ -96,10 +96,9 @@ convert  lda #S_CVIN            ; "The file to convert:"
 :win     jsr cvwin              ; the choices
          bcc :go
          rts
-:go      lda cvfrom             ; Word to Word, Excel to Excel: no
-         cmp #17
-         bcc :go1
-         sbc #3
+:go      ldx cvfrom             ; Word to Word, Excel to Excel...: no
+         lda cvsame,x
+         and #$00FF
          cmp cvto
          bne :go1
          lda #A_CVKIND
@@ -169,7 +168,7 @@ convert  lda #S_CVIN            ; "The file to convert:"
          lda #A_CVLOSS
          jmp alerts
 :d0      lda #A_CVDONE
-         jmp alerts
+         bra :d1
 :tab     lda cvcut              ; a table: *1 cells cut, *2 formulas that
          ora cvform             ; became values, *3 characters
          ora cvloss
@@ -201,7 +200,12 @@ convert  lda #S_CVIN            ; "The file to convert:"
          cpx #6
          bcc :ts
          lda #A_CVTAB
-         jmp alerts
+:d1      jsr alerts
+         lda cvnov              ; formulas that had no value: AppleWorks GS
+         beq :d2                ; does not calculate them by itself
+         lda #A_CVCALC
+         jmp alert
+:d2      rts
 cvcnts   dw cvcut,cvform,cvloss
 cvdb     dw 0                   ; where in sub0 cvdec writes
 
@@ -717,7 +721,9 @@ cvmagic  lda sfgood+4           ; by the file type: AppleWorks GS's
          pla                    ; (out of cvguess too)
          clc
          rts
-:mg      lda cfbuf              ; RTF: {\rt
+:mg      jsr cvnew              ; the formats of the later years, some others
+         bcs :kc
+         lda cfbuf              ; RTF: {\rt
          cmp #$5C7B
          bne :m5
          lda cfbuf+2
@@ -793,6 +799,149 @@ cvmagic  lda sfgood+4           ; by the file type: AppleWorks GS's
          rts
 :no      clc
          rts
+* X = 19-26, C set, if it is one of these
+cvnew    lda cfbuf
+         cmp #$4B50             ; an archive: ZIP
+         bne :dif
+         lda cfbuf+2
+         cmp #$0403
+         bne :dif
+         lda cfbuf+30           ; OpenDocument: first of all, not compressed,
+         cmp #$696D             ; mimetypeapplication/vnd.oasis.opendocument.
+         bne :off
+         lda cfbuf+73
+         ldx #20
+         cmp #$6574             ; text, spreadsheet
+         beq :y
+         ldx #22
+         cmp #$7073
+         beq :y
+:off     jmp cvoff
+:y       sec
+         rts
+:dif     cmp #$4154             ; TABLE, 0,1
+         bne :mw
+         lda cfbuf+2
+         cmp #$4C42
+         beq *+5
+         jmp :no
+         ldx #6
+         lda cfbuf+6
+         and #$00FF
+         cmp #10
+         bne :d1
+         inx
+:d1      lda cfbuf,x
+         cmp #$2C30
+         bne :no
+         ldx #23
+         bra :y
+:mw      cmp #$574D             ; Mouse Write: how long its lines are
+         bne :mc
+         lda cfbuf+$41
+         and #$00FF
+         cmp #10
+         bcc :no
+         cmp #133
+         bcs :no
+         ldx #26
+         bra :y
+:mc      lda sfgood+2           ; Mouse Calc: its type, some of its variables
+         cmp #$00F8
+         bne :vc
+         lda cfbuf+$E7
+         cmp #$0504
+         bne :no
+         lda cfbuf+$E9
+         cmp #$0706
+         bne :no
+         ldx #25
+         bra :y
+:vc      lda cfbuf              ; VisiCalc: >A1:
+         and #$007F
+         cmp #'>'
+         bne :no
+         lda cfbuf+1
+         and #$007F
+         cmp #'A'
+         bcc :no
+         cmp #'Z'+1
+         bcs :no
+         ldx #2
+:v       lda cfbuf,x
+         and #$007F
+         cmp #':'
+         beq :v1
+         cmp #'0'
+         bcc :no
+         cmp #'Z'+1
+         bcs :no
+         inx
+         cpx #7
+         bcc :v
+:no      clc
+         rts
+:v1      cpx #3
+         bcc :no
+         ldx #24
+         sec
+         rts
+* Word or Excel of 2007 and later? By the names at the end of the archive
+cvoff    jsr cvopen
+         bcc *+5
+         jmp :no
+         lda cvso+2
+         sta cfeof+2
+         sta cfmk+2
+         GSOS $2019;cfeof       ; GetEOF
+         lda cfeof+4
+         sec
+         sbc #CVBUF
+         sta cfmk+6
+         lda cfeof+6
+         sbc #0
+         sta cfmk+8
+         bcs :1
+         stz cfmk+6
+         stz cfmk+8
+:1       GSOS $2016;cfmk        ; SetMark
+         jsr cvfill
+         jsr cvclose
+         ldy #0
+         ldx #0
+:l       cpx cvil
+         bcs :e
+         lda cfbuf,x
+         cmp #$6F77             ; word/document.xml
+         bne :x
+         lda cfbuf+4,x
+         cmp #$642F
+         bne :n
+         ldy #19
+         bra :e
+:x       cmp #$6C78             ; xl/workbook.xml
+         bne :n
+         lda cfbuf+2,x
+         cmp #$772F
+         bne :n
+         ldy #21
+         bra :e
+:n       inx
+         bra :l
+:e       jsr cvopen             ; (the first 8 KB again)
+         bcs :no
+         phy
+         jsr cvfill
+         jsr cvclose
+         plx
+         beq :no
+         sec
+         rts
+:no      clc
+         rts
+cfeof    dw 2
+         dw 0
+         adrl 0
 * which one: X = 17 or 18, C set, by the names in its directory
 cvole    lda cfbuf+$30          ; (the sector it is in) * 512
          inc
@@ -854,19 +1003,22 @@ cvwin    lda #1
          ldx #35
          jsr setval
          lda #P_TO              ; the two lists: texts, tables (Word and
-         ldx cvfrom             ; Excel are the first ones; from these:
-         cpx #17                ; AppleWorks GS)
-         bne *+5
-         lda #P_TO+9
-         ldx #36
-         jsr setval
+         ldx #36                ; Excel are the first ones; from these:
+         jsr setval             ; AppleWorks GS)
          lda #P_TAB
-         ldx cvfrom
-         cpx #18
-         bne *+5
-         lda #P_TAB+1
          ldx #44
          jsr setval
+         ldx cvfrom
+         lda cvdef,x
+         and #$00FF
+         beq :def
+         ora #$0300
+         ldx #36
+         cmp #P_TAB
+         bcc *+5
+         ldx #44
+         jsr setval
+:def
          lda #1
          ldx #45
          jsr setval
@@ -1072,15 +1224,23 @@ cvidx    sta cvnb
          inx
          inx
          iny
-         cpy #20
+         cpy #cvflen
          bcc :l
          ldy #0
 :y       tya
          rts
 * the lists' lines: what cvfrom and cvto are for each
-cvflst   dw 0,1,5,6,14,13,12,17,8,9,7,18,2,3,4,15,10,11,16
-cvtlst   dw 14,10,3,4,5,13,0,1,2,11,12
-cvblst   dw 15,16,8,9,6,7
+cvflst   dw 17,19,20,12,0,1,5,6,14,13,2,3,4,15,26
+         dw 18,21,22,7,8,9,23,24,10,11,16,25
+cvflen   = *-cvflst/2
+cvtlst   dw 14,17,18,10,3,4,5,13,0,1,2,11,12
+cvblst   dw 15,19,20,16,8,9,21,6,7,22
+* cvto that is what cvfrom is already
+cvsame   ds 17,$FF
+         dfb 14,15,17,18,19,20,21,$FF,22,$FF
+* the first items that are chosen: from Office and OpenDocument, AppleWorks GS
+cvdef    ds 17
+         dfb P_TO+11,P_TAB+3,P_TO+11,P_TO+11,P_TAB+3,P_TAB+3,0,0,0,0
 cvctls   dw 36,0,1
          dw 37,0,1
          dw 46,0,1
@@ -1167,25 +1327,113 @@ cvoname  lda cvname
          bra :x1
 :xd      stx cvonm
          rts
-cvmax    dfb 15,15,15,12,12,12,15,15,12,12,12,15,15,11,12,12,15
+cvmax    dfb 15,15,15,12,12,12,15,15,12,12,12,15,15,11,12,12,15,15,15,15,15,15,15
 cvext    ds 260
 
-* ---- the other segment (rev.s) reads Word and Excel and writes AppleWorks GS
-* spreadsheets: it gets what is in rvlst, it gives back what is in rvback ----
-cvrun    lda cvfrom
+* ---- who does it: this segment, or one of the others, that is loaded only
+* then: 3 (rev.s) reads Word and Excel and writes AppleWorks GS spreadsheets, 4
+* (sheets.s) and 5 (texts.s) have the formats of the later years. If a table is
+* read by one and written by another, the cell store stays in memory between
+* the two (cvphas = 1: read only; 2: write only). ----
+cvrun    stz cverr
+         stz cvnov
+         stz cvphas
+         lda cvfrom
+         jsr cvistab
+         bcs :tab
+         lda cvto
          cmp #17
-         bcs :go
+         bcs :5
+         lda cvfrom
+         cmp #19
+         bcs :5
+         cmp #17
+         bcs :3
+:1       jmp cvrun1
+:3       lda #3
+         brl cvseg
+:5       lda #5
+         brl cvseg
+:tab     lda cvto
+         cmp #19
+         bcs :new
+         lda cvfrom
+         cmp #21
+         bcs :two
+         cmp #18
+         beq :3
          lda cvto
          cmp #16
-         bcs :go
-         jmp cvrun1
-:go      stz cverr
+         bne :1
+         bra :3
+:new     lda cvfrom
+         cmp #21
+         bcs :4
+:two     lda cvfrom             ; first who reads it
+         sta cvfro0
+         lda cvto
+         sta cvto0
+         inc cvphas
+         ldx cvfrom
+         cpx #21
+         bcs :4
+         ldy #8                 ; (DIF: values; the others: formulas as Excel's
+         cmp #21                ; tokens)
+         beq :t1
+         ldy #15
+         cpx #18
+         bne :t1
+         iny
+:t1      sty cvto
+         cpx #18
+         beq :r3
+         jsr cvrun1
+         bra :rd
+:r3      jsr :3
+         bra :rd
+:4       lda #4
+         jsr cvseg
+         ldx cvphas
+         beq :r
+:rd      bcs :x
+         inc cvphas             ; then who writes it
+         lda cvto0
+         sta cvto
+         cmp #19
+         bcs :w4
+         ldx #18                ; (a file of today that has its columns'
+         ldy cvfrom             ; widths; DIF has none: as CSV)
+         cpy #23
+         bne :w1
+         ldx #7
+:w1      stx cvfrom
+         stz cvcom
+         cmp #16
+         beq :w3
+         jsr cvrun1
+         bra :x
+:w3      jsr :3
+         bra :x
+:w4      lda #4
+         jsr cvseg
+:x       php
+         lda cvto0
+         sta cvto
+         lda cvfro0
+         sta cvfrom
+         stz cvphas
+         plp
+:r       rts
+* the segment A does it: it gets what is in rvlst, it gives back what is from
+* rvback on. C set: cverr
+cvseg    sta cvsegn
          pha
          pha
          lda userid
          pha
          pea 1
-         pea 3
+         lda cvsegn
+         pha
          TOOL $0B11             ; LoadSegNum
          pla
          plx
@@ -1202,22 +1450,37 @@ cvrun    lda cvfrom
          lda userid
          pha
          pea 1
-         pea 3
+         lda cvsegn
+         pha
          TOOL $0C11             ; UnloadSegNum
          bra :r
 :no      lda #$0201             ; out of memory
          sta cverr
+         lda cvphas
+         cmp #2
+         bcc :r
+         jsr stdone             ; (the table that was read)
 :r       lda cverr
          cmp #1                 ; C set: an error
          rts
+cvsegn   dw 0
+cvfro0   dw 0
+cvto0    dw 0
          FIN
-rvlst    dw cvfrom,2,cvto,2,cvjoin,2,cvhdr,2,cvsep,2,cvcom,2,cvcs,2
+rvlst    dw cvfrom,2,cvto,2,cvjoin,2,cvsep,2,cvcom,2,cvcs,2,cvphas,2
          dw cvsrc,260,pathbuf,260,sfgood,10
-         dw stfld,1300,0,0
-rvback   dw cverr,2,cvloss,2,cvcut,2,cvform,2,cvkind,2,0,0
+         dw stfld,1300
+rvback   dw cverr,2,cvloss,2,cvcut,2,cvform,2,cvkind,2,cvhdr,2,cvnov,2
+         dw stnh,STEND-stnh,wkcw,256,0,0
 
 * C set: the kind A is a table
-cvistab  cmp #17                ; (Word)
+cvistab  cmp #26                ; (MouseWrite, Word, Word again, ODT)
+         beq :no
+         cmp #21
+         bcs :r
+         cmp #19
+         bcs :no
+         cmp #17
          beq :no
          cmp #16
          bcs :r
@@ -1228,848 +1491,44 @@ cvistab  cmp #17                ; (Word)
 :no      clc
          rts
 
-* ---------------- the conversion: cvsrc -> pathbuf ----------------
-cvrun1   stz cverr
-         stz cvloss
-         stz cvcr
-         stz cvback
-         stz cvll
-         stz cvlast
-         stz cvop
-         stz cvtot
-         stz cvtot+2
-         stz awleft
-         stz awcr
-         stz awlen
-         stz awacc
-         lda #1                 ; WordStar: at the start of a line
-         sta wsbol
-         stz wslast
-         stz wshy
-         stz cvsty
-         stz wpnext
-         stz wponce
-         stz cvosty
-         stz tenr
-         stz terl
-         stz terl+2
-         stz stnh               ; (the free memory: what is asked for)
-         lda cvjoin
-         sta cvpar
-         lda cvfrom             ; these have paragraphs already
-         cmp #4
-         bcc :o
-         stz cvjoin
-         beq :o                 ; (AppleWorks's have columns, often)
-         lda #1
-         sta cvpar
-:o       jsr cvopen
-         bcc :a
-         rts
-:a       lda cvfrom
-         jsr cvistab            ; a table: tables.s
-         bcc :a1
-         jsr tbrun
-         bcs *+5
-         jmp :c2
-         rts
-:a1      jsr :begin             ; what the format has before the text
-         lda cverr
-         bne :a2
-         jsr cvmake             ; the new file
-         bcs *+5
-         jmp :c
-:a2      jsr cvclose
-         jsr stdone
-         sec
-         rts
-:begin   lda cvfrom
-         cmp #3
-         bne *+5
-         jmp terd
-         cmp #4
-         bne *+5
-         jmp awhead
-         cmp #12
-         bne *+5
-         jmp rtstart
-         cmp #13
-         bne *+5
-         jmp wp5head
-         cmp #15
-         bne *+5
-         jmp aghead
-         DO REV
-         cmp #17
-         bne *+5
-         jmp wdhead
-         FIN
-         rts
-:start   lda cvto
-         bne *+5
-         jmp testart
-         cmp #2
-         bne *+5
-         jmp awstart
-         cmp #10
-         bne *+5
-         jmp rtfhead
-         cmp #11
-         bne *+5
-         jmp agstart
-         cmp #14
-         bne *+5
-         jmp dcstart
-         cmp #12
-         bcc :sr
-         jmp wpstart
-:sr      rts
-:finish  lda cvto
-         cmp #2
-         bne *+5
-         jmp awend
-         cmp #10
-         bne *+5
-         jmp rtfend
-         cmp #11
-         bne *+5
-         jmp agend
-         cmp #14
-         bne *+5
-         jmp dcend
-         cmp #12
-         bcc :sr
-         jmp wpend
-:c       jsr :start
-:l       lda cverr
-         beq *+5
-         jmp :end
-         jsr cvc
-         bcs :eof
-         cmp #13
-         beq :cr
-         sta cvlast
-         inc cvll
-         jsr cvputc
-         bra :l
-:cr      lda cvjoin             ; the end of a line: of a paragraph too?
-         beq :out
-         lda cvll               ; a short line ends one
-         cmp #50
-         bcc :out
-         jsr cvc                ; and so does what comes after it: an empty
-         bcs :oute              ; or indented line, a list
-         sta cvbk
-         inc cvback
-         cmp #13
-         beq :out
-         cmp #12
-         beq :out
-         cmp #9
-         beq :out
-         cmp #' '
-         beq :out
-         cmp #'-'
-         beq :out
-         cmp #'*'
-         beq :out
-         lda cvlast             ; no: a space, or nothing after a hyphen
-         cmp #' '
-         beq :j
-         cmp #'-'
-         beq :j
-         lda #' '
-         jsr cvputc
-:j       lda #1                 ; (the paragraph's first line was long: the
-         sta cvll               ; next ones count from their start)
-         bra :l
-:out     lda #13
-         jsr cvputc
-         stz cvll
-         bra :l
-:oute    lda #13
-         jsr cvputc
-:eof     jsr :finish
-         jsr cvflush
-:end     jsr cvclose
-         lda cverr
-         bne :bad
-         lda cvto               ; Teach: the resource fork
-         bne :c3
-         jsr cvteach
-:c3      jsr stdone
-:c2      jsr cvoclose
-         lda cverr
-         bne :bad
-         clc
-         rts
-:bad     jsr cvoclose
-         jsr stdone
-         lda #pathbuf+2         ; half a file: removed
-         sta dspath
-         lda pbank
-         sta dspath+2
-         GSOS $2002;dsparm      ; DestroyGS
-         sec
-         rts
-
-* the next character, with one that was put back
-cvc      lda cvback
-         beq cvgetc
-         stz cvback
-         lda cvbk
-         clc
-         rts
-
-* ---- a character of the source, as the IIgs has it; C set: the end ----
-cvgetc   lda cvfrom
-         asl
+* the Unicode character A as the IIgs has it (or ?, counted); C set: none (an
+* accent that goes on the letter before)
+cvunic   cmp #$80
+         bcc :r
+         sta cvunn
+         ldx #0
+:u       lda cvuni,x
+         beq :u0
+         cmp cvunn
+         beq :uf
+         inx
+         inx
+         inx
+         bra :u
+:u0      lda cvunn              ; Latin 1: as Windows's
+         cmp #$A0
+         bcc :uq
+         cmp #$100
+         bcs :uq
          tax
-         jmp (:t,x)
-:t       dw :l,:l,:l,:te,awget,wsget,wsget,:l,:l,:l,:l,:l
-         dw rtfget,wp5get,wp4get,agget
-         DO REV
-         dw 0,wdget
-         FIN
-:te      jsr ternext            ; (Teach's styles)
-:l       jsr cvget
-         bcc *+3
-         rts
-         cmp #10                ; LF: after CR nothing, alone a Return
-         bne :1
-         lda cvcr
-         beq :ret
-         stz cvcr
-         bra :l
-:1       stz cvcr
-         cmp #13
-         bne :2
-         inc cvcr
-:ret     lda #13
-         clc
-         rts
-:2       cmp #$1A               ; Control-Z: the end of a DOS text
-         bne :3
-         lda cvfrom
-         cmp #2
-         bcs :l
-         sec
-         rts
-:3       cmp #$20
-         bcs :4
-         cmp #9
-         beq :ok
-         cmp #12
-         beq :ok
-         bra :l                 ; other control characters: left out
-:4       cmp #$7F
-         beq :l
-         cmp #$80
-         bcc :ok
-         ldy cvfrom
-         cpy #3
-         beq :ok
-         pha                    ; through the table of the set
-         tya
-         asl
-         tay
-         pla
-         clc
-         adc cvtofs,y
-         tax
-         lda cvtin-$80,x
+         lda cvtin+256-$80,x
          and #$00FF
          bne :ok
-         inc cvloss
-         lda #'?'
-:ok      clc
-         rts
-cvtofs   dw 0,128,256
-
-* ---- write a character ----
-* (a change of style first)
-cvputc   sta cvpch
-         lda cvsty
-         cmp cvosty
-         beq :same
-         lda cvpch              ; (AppleWorks's end at a Return by themselves)
-         cmp #13
-         bne :ch
-         lda cvto
-         cmp #2
-         beq :same
-:ch      jsr cvstch
-         lda cvsty
-         sta cvosty
-:same    lda cvto
-         asl
-         tax
-         lda cvpch
-         jmp (:t,x)
-:t       dw cvputx,cvputx,awput,cvputx,cvputx,cvputx,0,0,0,0
-         dw rtfput,agput,wpput,wpput,dcput
-cvputx   ldx cvto
-         cpx #2
-         bcs :dos
-         cmp #12                ; Teach has no page breaks
-         bne :w
-         cpx #0
-         bne :w
-         lda #13
-:w       jmp cvput
-:dos     cmp #13
-         bne :d1
-         jsr cvput
-         lda #10
-         jmp cvput
-:d1      cmp #$80
-         bcc :w
-         cmp #$C9               ; ...
-         bne :d2
-         cpx #5
-         beq :d2
-         lda #'.'
-         jsr cvput
-         lda #'.'
-         jsr cvput
-         lda #'.'
-         jmp cvput
-:d2      sta tch
-         txa                    ; 3, 4, 5: the tables 0, 1, 2
+:uq      lda cvunn
+         cmp #$0300
+         bcc :uq1
+         cmp #$0370
+         bcs :uq1
          sec
-         sbc #3
-         xba
-         lsr
-         clc
-         adc tch
-         tax
-         lda cvtout-$80,x
-         and #$00FF
-         bne :w
-         inc cvloss
+         rts
+:uq1     inc cvloss
          lda #'?'
-         bra :w
-
-* ---- AppleWorks word processor, reading ----
-awhead   lda #300               ; the header, then the line records
-         sta cnt
-         ldx #0
-:l       phx
-         jsr cvget
-         plx
-         bcs :bad
-         cpx #4
-         bne :1
-         cmp #$4F
-         bne :bad
-:1       cpx #183               ; written by 3.0: the first record is not one
-         bne :2
-         sta awv3
-:2       inx
-         cpx cnt
-         bcc :l
-         lda awv3
-         beq :ok
-         jsr cvget
-         jsr cvget
-:ok      clc
-         rts
-:bad     lda cverr
-         bne :b1
-         lda #$FFFE
-         sta cverr
-:b1      sec
-         rts
-awget    lda awleft
-         beq :rec
-         dec awleft
-         jsr cvget
-         bcs :r
-         and #$007F
-         cmp #$20
-         bcs :ok
-         cmp #$0B               ; a sticky space
-         beq :sp
-         cmp #$16               ; a tab
-         beq :tab
-         cmp #9                 ; 1 to 8: a style begins, ends
-         bcs awget
-         tay
-         lda awstys,y
-         and #$00FF
-         tax
-         tya
-         lsr                    ; (odd: it begins)
-         jsr styset
-         bra awget
-:tab     lda #9
          bra :ok
-:sp      lda #' '
+:uf      lda cvuni+2,x
+         and #$00FF
 :ok      clc
 :r       rts
-:rec     lda awcr               ; the Return at the end of the line
-         beq :new
-         stz awcr
-:ret     stz cvsty              ; (styles go no further)
-         lda #13
-         clc
-         rts
-:new     jsr cvget              ; the next record
-         bcs :r
-         sta awb
-         jsr cvget
-         bcs :r
-         cmp #$00FF
-         beq :end
-         cmp #$00D0             ; an empty line
-         beq :ret
-         cmp #$00E9             ; a new page
-         beq :ff
-         cmp #0
-         bne :new               ; another command
-         lda awb
-         cmp #2
-         bcc :new
-         jsr cvget              ; the column, or $FF: a ruler
-         bcs :r
-         sta tch
-         jsr cvget              ; the length, bit 7: Return
-         bcs :r
-         ldx tch
-         cpx #$00FF
-         beq :rul
-         pha
-         and #$007F
-         sta awleft
-         pla
-         and #$0080
-         sta awcr
-         brl awget
-:rul     lda awb
-         dec
-         dec
-         sta awb
-:rl      lda awb
-         beq :new
-         dec awb
-         jsr cvget
-         bcc :rl
-         rts
-:ff      lda #12
-         clc
-         rts
-:end     sec
-         rts
-
-awstys   dfb 0,1,1,$40,$40,$80,$80,4,4
-wsstys   dfb 2,1,4,1,$13,4,$14,$40,$16,$80,$19,2,0,0
-
-* ---- WordStar, reading (all versions) ----
-* Up to 4 the last letter of a word has bit 7 on; 5 to 7 have a header and
-* "symmetrical sequences" ($1D, a count, a type...) for tabs, fonts, notes.
-* Lines that the word wrap made end with $8D: a paragraph is put together
-* again. Left out: dot commands (but .PA, a new page), notes.
-wsget    jsr cvget
-         bcs :end
-         cmp #$1D
-         bne *+5
-         jmp :sym
-         cmp #$1B
-         bne *+5
-         jmp :ext
-         cmp #$1A               ; the end (the style library may follow)
-         beq :end
-         cmp #$8D
-         bne *+5
-         jmp :soft
-         cmp #$8C               ; where a page ended
-         beq wsget
-         cmp #$A0
-         bne *+5
-         jmp :sp
-         and #$007F
-         cmp #13
-         bne *+5
-         jmp :ret
-         cmp #12
-         beq :ret
-         cmp #9
-         bne *+5
-         jmp :tab
-         cmp #$0F               ; a binding space
-         beq :bs
-         cmp #$1F               ; a word broken here: no hyphen, no space
-         beq :hy
-         sta cvnb
-         cmp #$20
-         bcc :sty
-         cmp #$7F
-         beq wsget
-         cmp #'.'
-         bne :out
-         ldx wsbol
-         cpx #1
-         bne *+5
-         jmp :dot
-:out     stz wsbol
-         stz wshy
-         sta wslast
-         clc
-         rts
-:end     sec
-         rts
-:sty     ldx #0                 ; each of these begins or ends a style
-:y1      lda wsstys,x
-         and #$00FF
-         beq :y3
-         sta wst
-         lda cvnb
-         cmp wst
-         beq :y2
-         inx
-         inx
-         bra :y1
-:y2      lda wsstys+1,x
-         and #$00FF
-         cmp #2                 ; (^Y was a colour up to 4)
-         bne :y4
-         ldy cvfrom
-         cpy #5
-         beq :y3
-:y4      tax
-         jsr stytog
-:y3      jmp wsget
-:bs      lda #' '
-         bra :out
-:hy      inc wshy
-         brl wsget
-:ret     ldx #1
-         stx wsbol
-         stx wslast
-         stz wshy
-         clc
-         rts
-:soft    ldx wsbol              ; a space between the lines, if there is none
-         lda #2
-         sta wsbol
-         cpx #0
-         bne :l
-         lda wshy
-         bne :l
-         lda wslast
-         cmp #' '
-         beq :l
-         lda #' '
-         sta wslast
-         clc
-         rts
-:l       jmp wsget
-* soft spaces: after a space they justify the line, after a soft return they
-* are the margin; anywhere else they were a tab
-:sp      lda wsbol
-         cmp #2
-         beq :l
-         lda wslast
-         cmp #' '
-         beq :l
-         cmp #9
-         beq :l
-:tab     lda #9
-         brl :out
-* a dot command: up to the end of its line
-:dot     jsr :dc
-         bcc *+5
-         jmp :end
-         sta wst
-         cmp #13
-         beq :l
-         jsr :dc
-         bcc *+5
-         jmp :end
-         cmp #13
-         beq :l
-         xba
-         ora wst
-         sta wst
-:d1      jsr :dc
-         bcc *+5
-         jmp :end
-         cmp #13
-         bne :d1
-         lda wst
-         cmp #$4150             ; PA
-         bne :l
-         lda #12
-         clc
-         rts
-:dc      jsr cvget
-         bcs :r
-         cmp #$1D
-         bne :dc1
-         jsr :skip
-         bcc :dc
-         rts
-:dc1     and #$007F
-         jsr upc
-         clc
-:r       rts
-:sym     lda cvfrom             ; (3 and 4 had none)
-         cmp #5
-         bne *+5
-         jmp wsget
-         jsr :skip
-         bcc *+5
-         jmp :end
-         lda wst
-         cmp #9
-         beq :tab
-         jmp wsget
-* over a symmetrical sequence; its type in wst
-:skip    jsr cvget
-         bcs :r
-         sta wsn
-         jsr cvget
-         bcs :r
-         xba
-         ora wsn
-         sta wsn
-         beq :sk0
-         jsr cvget
-         bcs :r
-         sta wst
-:s1      dec wsn
-         beq :sk0
-         jsr cvget
-         bcs *+5
-         jmp :s1
-         rts
-:sk0     clc
-         rts
-* $1B, a character of the PC's set (437), $1C
-:ext     jsr cvget
-         bcs :e1
-         pha
-         jsr cvget
-         pla
-         cmp #$80
-         bcc :x1
-         tax
-         lda cvtin,x            ; (the second table)
-         and #$00FF
-         bne :x2
-         inc cvloss
-         lda #'?'
-:x2      jmp :out
-:x1      cmp #$20
-         bcs :x2
-         jmp wsget
-:e1      sec
-         rts
-
-* ---- AppleWorks word processor, writing ----
-* Lines of CVAWW characters with no side margins (a DOS text has its own
-* lines of up to 80), or of CVAWP with the usual ones (paragraphs)
-awstart  ldx #0
-:h       lda cvawh,x
-         and #$00FF
-         cpx #91                ; the smallest margin on the screen
-         bne :h1
-         ldy cvpar
-         beq :h1
-         lda #10
-:h1      phx
-         jsr cvput
-         plx
-         inx
-         cpx #300
-         bcc :h
-         lda #CVAWP
-         sta awmax
-         lda cvpar
-         bne :r
-         lda #CVAWW
-         sta awmax
-         lda #0                 ; left margin 0, right margin 0
-         ldx #$D9
-         jsr awcmd
-         lda #0
-         ldx #$DA
-         jmp awcmd
-:r       rts
-awcmd    phx
-         jsr cvput
-         pla
-         jmp cvput
-awput    sta awch
-         jsr awflac
-         lda awch
-         cmp #13
-         beq :cl
-         cmp #12
-         bne :1
-:cl      jsr awclose            ; (the styles end with the paragraph)
-         lda awch
-:1       cmp #13
-         bne :2
-         lda awlen
-         bne :cr
-         lda #0                 ; an empty line
-         ldx #$D0
-         jmp awcmd
-:cr      lda #$80
-         jmp awline
-:2       cmp #12
-         bne :3
-         lda awlen
-         beq :ff
-         lda #$80
-         jsr awline
-:ff      lda #0
-         ldx #$E9
-         jmp awcmd
-:3       cmp #9                 ; a tab: up to the next multiple of 8
-         bne :4
-:t       lda #' '
-         jsr awadd
-         lda awlen
-         and #7
-         bne :t
-         rts
-:4       cmp #$80
-         bcc awadd
-         cmp #$C9               ; ...
-         bne :5
-         lda #'.'
-         jsr awadd
-         lda #'.'
-         jsr awadd
-         lda #'.'
-         bra awadd
-:5       tax
-         lda cvasc-$80,x
-         and #$00FF
-         bne :6
-         inc cvloss
-         lda #'?'
-         bra awadd
-:6       cmp #$80
-         bcc awadd
-         inc awacc
-         and #$007F
-         jmp awadd
-* an accented letter before this character (awch): at a word's end an
-* apostrophe follows it
-awflac   lda awacc
-         beq :r
-         stz awacc
-         lda awch
-         cmp #$80
-         bcc :a
-         tax                    ; (another accent, or a curly quote)
-         lda cvasc-$80,x
-         and #$007F
-:a       cmp #$27
-         beq :r
-         jsr upc
-         cmp #'A'
-         bcc :ap
-         cmp #'Z'+1
-         bcc :r
-:ap      lda #$27
-         ldx cvto
-         cpx #12
-         bne awadd
-         jmp wpch
-:r       rts
-* a character into the line; a full line is written up to its last space
-awadd    ldx awlen
-         sep #$20
-         sta awbuf,x
-         rep #$20
-         inx
-         stx awlen
-         cpx awmax
-         bcs :full
-         rts
-:full    lda awbuf-1,x
-         and #$00FF
-         cmp #' '
-         beq :cut
-         dex
-         bne :full
-         ldx awlen              ; no space in it: all of it
-:cut     stx awcut
-         lda awlen
-         pha
-         stx awlen
-         lda #0
-         jsr awline             ; (no Return)
-         pla
-         sec
-         sbc awcut
-         sta awlen
-         beq :r
-         ldx awcut              ; the rest begins the next line
-         ldy #0
-:m       lda awbuf,x
-         sep #$20
-         sta awbuf,y
-         rep #$20
-         inx
-         iny
-         cpy awlen
-         bcc :m
-:r       rts
-* write awbuf as a text record, A = $80 with a Return; then empty
-awline   sta awb
-         lda awlen
-         inc
-         inc
-         jsr cvput
-         lda #0
-         jsr cvput
-         lda #0
-         jsr cvput
-         lda awlen
-         ora awb
-         jsr cvput
-         ldx #0
-:l       cpx awlen
-         bcs :r
-         lda awbuf,x
-         phx
-         jsr cvput
-         plx
-         inx
-         bra :l
-:r       stz awlen
-         rts
-awend    lda awacc              ; the last line, and the end marks
-         beq :1
-         stz awacc
-         lda #$27
-         jsr awadd
-:1       lda awlen
-         beq :2
-         lda #$80
-         jsr awline
-:2       lda #$FF
-         jsr cvput
-         lda #$FF
-         jmp cvput
-
-* ---- Teach's resource fork: its styles ----
-cvteach  GSOS $2014;cvocl       ; close the data fork, open the other
-         lda #1
-         sta cvoo+10
-         GSOS $2010;cvoo
-         bcs :e
-         lda cvoo+2
-         sta cvocl+2
-         sta cvwr+2
-         jmp teend
-:e       sta cverr
-         rts
+cvunn    dw 0
 
 * ---- files ----
 cvopen   lda #cvsrc
@@ -2176,7 +1635,7 @@ cvput    ldx cvop
          rep #$20
          inx
          stx cvop
-         cpx #CVBUF
+         cpx #CVOUT
          bcs cvflush
          rts
 cvflush  lda cvop
@@ -2199,7 +1658,8 @@ cvflush  lda cvop
 * Teach, text, AppleWorks; DOS and Windows texts are BIN: in a TXT file
 * PRODRIVE would turn the line ends once more
 cvtyp    dw $50,$04,$1A,$06,$06,$06,$1B,$19,$06,$06,$06,$50,$A0,$06,$06,$06,$51
-cvaux    dw $5445,0,0,0,0,0,0,0,0,0,0,$8010,0,0,0,0,$8010
+         dw $06,$06,$06,$06,$04,$F8
+cvaux    dw $5445,0,0,0,0,0,0,0,0,0,0,$8010,0,0,0,0,$8010,0,0,0,0,0,0
 cvso     dw 3
          dw 0
          adrl 0
@@ -2229,6 +1689,7 @@ cvcrp    dw 5
          dw 0
          adrl 0
          dw 1
+cvphas   dw 0                   ; 1 read only, 2 write only
 cvfrom   dw 0                   ; 850, 437, Windows, IIgs, AppleWorks, WordStar
 cvto     dw 0                   ; Teach, text, AppleWorks, 850, 437, Windows
 cvjoin   dw 0
@@ -2247,6 +1708,7 @@ wsn      dw 0
 wst      dw 0
 cverr    dw 0
 cvloss   dw 0
+cvnov    dw 0                   ; formulas for AppleWorks GS without a value
 cvsc     dw 0,0,0
 cvlf     dw 0
 cvcr     dw 0

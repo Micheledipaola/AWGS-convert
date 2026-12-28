@@ -9,6 +9,7 @@ L=${1:-en} LINK=link.s O=out/$L
 mkdir -p "$O/src"
 python3 tools/mkcvt.py src/cvtabs.s
 python3 tools/mkoffice.py src/offtabs.s
+python3 tools/mkxml.py src/xmlss.s src/xmltx.s
 python3 tools/icons.py src/setico.s "$O/AWGS.CONV.ICONS"
 cp src/*.s "$O/src/"
 rm -f "$O/src/AWGS.CONVERT"

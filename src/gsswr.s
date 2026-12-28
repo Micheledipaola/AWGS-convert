@@ -196,7 +196,11 @@ gsscel   stz gsfl
          beq :fr
          brl :lab1
 :fr      rts
-:fy      lda sttyp
+:fy      ldy #8
+         lda [STP],y
+         bpl *+5
+         inc cvnov
+         lda sttyp
          and #$000F
          cmp #9
          beq :fyt

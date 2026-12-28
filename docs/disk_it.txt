@@ -1,6 +1,6 @@
-AWGS CONVERT 1.1
+AWGS CONVERT 1.2
 
-Converte i file dei programmi MS-DOS, di Word 97, Excel 97, RTF e CSV in testi e fogli di AppleWorks GS, e viceversa, sull'Apple IIgs. Serve il System 5.0.4 o successivo.
+Converte i file dei programmi MS-DOS, di Office, OpenDocument, RTF e CSV in testi e fogli di AppleWorks GS, e viceversa, sull'Apple IIgs. Serve il System 5.0.4 o successivo.
 
 È un accessorio di scrivania: sta nel menu Mela, anche dentro AppleWorks GS e gli altri programmi con le finestre.
 
@@ -8,19 +8,21 @@ Installazione: copia AWGS.Convert nella cartella System/Desk.Accs del disco di a
 
 Uso: scegli AWGS Convert dal menu Mela e apri un file. Il programma riconosce che cos'è: se sbaglia, cambia "Tipo". Scegli che cosa creare, poi Converti... e dai un nome. L'originale non viene mai modificato.
 
-Testi: DOS (850, 437), Windows, WordStar, WordPerfect 4 e 5, RTF, Word 97, Teach, AppleWorks, AppleWorks GS.
-Tabelle: dBASE (DBF), Lotus 1-2-3 (WKS, WK1), CSV, Excel 97, AppleWorks, fogli di AppleWorks GS.
+Testi: DOS (850, 437), Windows, WordStar, WordPerfect 4 e 5, RTF, Word (DOC, DOCX), OpenDocument (ODT), Teach, AppleWorks, AppleWorks GS, MouseWrite (solo lettura).
+Tabelle: dBASE (DBF), Lotus 1-2-3 (WKS, WK1), CSV, DIF, VisiCalc (solo lettura), Excel (XLS, XLSX), OpenDocument (ODS), AppleWorks, fogli di AppleWorks GS e di MouseCalc.
 
-Occupa poca memoria finché non lo apri: poi gli servono circa 70K, altri 65K per leggere Word ed Excel o creare fogli di AppleWorks GS, di più per le tabelle, e li restituisce quando ha finito. Mentre è aperto i menu del programma aspettano. Serve un programma con lo schermo a 640 punti.
+Occupa poca memoria finché non lo apri: poi gli servono circa 70K, altri 65K per Word, Excel e i fogli di AppleWorks GS, circa 200K in più per DOCX, XLSX, ODT e ODS, di più per le tabelle, e li restituisce quando ha finito. Mentre è aperto i menu del programma aspettano. Serve un programma con lo schermo a 640 punti.
 
 Nei fogli di AppleWorks GS le date diventano testi, e le formule che lì non esistono o darebbero un altro risultato diventano valori: il messaggio finale le conta.
+
+I file VisiCalc non contengono i risultati delle formule: in AppleWorks GS scegli Seleziona tutto, Copia e Incolla per calcolarle.
 
 I database di AppleWorks GS non vengono letti: prima registrali come testo.
 Font, figure, intestazioni, piè di pagina e note non passano.
 
-Per portare i file .DOC, .XLS, .RTF e .TXT su un PC copiali così come sono, senza conversione delle righe.
+Per portare i file .DOC, .DOCX, .ODT, .XLS, .XLSX, .ODS, .RTF e .TXT su un PC copiali così come sono, senza conversione delle righe.
 
-Crediti: GS Transporter Tools (pct-tools), Michele Di Paola; A2Works e A2Convert, José Ricci; brejouxworks, Antoine Vignau; Merlin 32, Brutal Deluxe Software e Bill Chatfield; GSSquared, Jawaid Bazyar.
+Crediti: GS Transporter Tools (pct-tools), Michele Di Paola; A2Works e A2Convert, José Ricci; brejouxworks, Antoine Vignau; RetroCalc, MouseCalc 2.0 e MouseWrite, Jonathan Adar (6502Retro); Merlin 32, Brutal Deluxe Software e Bill Chatfield; GSSquared, Jawaid Bazyar.
 
 (C) 2026 Michele Di Paola - Licenza MIT
 github.com/Micheledipaola/AWGS-convert

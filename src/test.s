@@ -3,6 +3,13 @@
 
          mx %00
 REV      = 0                    ; which parts of the sources (rev.s has 1)
+UI       = 1                   ; the windows
+TBL      = 1                   ; the tables of the first version
+XLW      = 1                   ; writing Excel workbooks
+BIF      = 0                   ; reading them
+NWT      = 0                   ; Word 2007, OpenDocument texts
+CVBUF    = 8192                 ; how much is read at a time
+CVOUT    = 4096                ; how much is written at a time
 FMTO     = 15                   ; the spreadsheet written with formulas
 FBOP     = $F9                  ; AppleWorks's ( and )
 FBCL     = $F4
@@ -55,6 +62,7 @@ fatal    pha                    ; no tools: a system death message,
 
          put common.s
          put convert.s
+         put txteng.s
          put cvtabs.s
          put tables.s
          put awgs.s
@@ -70,4 +78,4 @@ fatal    pha                    ; no tools: a system death message,
 ssref    adrl 0
 err      dw 0
 cfbuf    ds 8192
-cfout    ds 8448
+cfout    ds CVOUT+256

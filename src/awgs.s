@@ -95,7 +95,7 @@ gssrd    lda #3                 ; the IIgs's characters
          jsr cvget
          plx
          bcs :r
-         cpx #8192
+         cpx #CVOUT
          bcs :b
          sep #$20
          sta cfout,x
