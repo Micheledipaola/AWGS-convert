@@ -332,7 +332,10 @@ tbrun    lda cvfrom             ; these have the names of the fields
          jsr stinit
          bcs :bad
          lda cvfrom
-         cmp #16
+         cmp #18
+         bne :rd0
+         lda #13
+:rd0     cmp #16
          bne :rd
          lda #12
 :rd      sec
@@ -353,7 +356,7 @@ tbrun    lda cvfrom             ; these have the names of the fields
          lda #$2C
          sta tbodec
 :d       lda cvto
-         cmp #15
+         cmp #FMTO
          bne :wr
          lda #10
 :wr      sec
@@ -366,7 +369,7 @@ tbrun    lda cvfrom             ; these have the names of the fields
          lda cvto               ; only a spreadsheet can have formulas
          cmp #6
          beq :c
-         cmp #15
+         cmp #FMTO
          beq :c
          stz cvform
 :c       clc                    ; (cverr is looked at by cvrun)
@@ -376,7 +379,12 @@ tbrun    lda cvfrom             ; these have the names of the fields
          sec
          rts
 tbread   dw csvrd,dbfrd,wkrd,adbrd,assrd,gssrd
+         DO REV
+         dw xlsrd
+tbwrit   dw sswr,dbwr,csvwr,csvwr,gsswr
+         ELSE
 tbwrit   dw sswr,dbwr,csvwr,csvwr,xlwr
+         FIN
 
 * a byte over $80 of the source, as the IIgs has it (cvcs: 850, 437,
 * Windows, the IIgs's)
@@ -902,7 +910,7 @@ wkdd     lda #8
          lda #4
          jmp tbcell
 wkstr    lda cvto               ; (Excel: the formula stays)
-         cmp #15
+         cmp #FMTO
          bne *+5
          jmp xlwstr
 wkstr1   lda strow              ; what a formula gives, when it is a text:
@@ -993,9 +1001,11 @@ wkdate   lda cfout
          beq :y
          cmp #$7A
          beq :y
-:no      sec
+         sec
          rts
-:y       lda nbval+6            ; 1 to 65535: the exponent 0 to 15
+:y                              ; (the same for Excel: xlsrd.s)
+* the day number in nbval -> YYYYMMDD in stdat; C set: it is not one
+wkday    lda nbval+6            ; 1 to 65535: the exponent 0 to 15
          bmi :no
          lsr
          lsr
@@ -1006,7 +1016,10 @@ wkdate   lda cfout
          bcc :no
          cmp #16
          bcs :no
-         sta cvnb               ; 1.xxx: 16 bits of it, shifted
+         bra :go
+:no      sec
+         rts
+:go      sta cvnb               ; 1.xxx: 16 bits of it, shifted
          lda nbval+6
          and #$000F
          ora #$0010
@@ -1174,7 +1187,7 @@ wkfor    lda strow
          lda stcol
          sta wklcol
          lda cvto               ; no formulas out of a spreadsheet
-         cmp #15
+         cmp #FMTO
          bne *+5
          jmp xlwfor
          cmp #6
@@ -1589,7 +1602,7 @@ fbwrap   stx fbj
          dex
          stx fbj
          inx
-         lda #$F4
+         lda #FBCL
          jsr fbins
          ldx fbj                ; (it belongs to X: the next begins after it)
          inx
@@ -1597,10 +1610,10 @@ fbwrap   stx fbj
          inc fbs,x
          rep #$20
          bra :o
-:end     lda #$F4
+:end     lda #FBCL
          jsr fbadd
 :o       ldx fbj
-         lda #$F9
+         lda #FBOP
          jsr fbins
          ldx fbj
          sep #$20
@@ -2462,6 +2475,8 @@ tbwid    stz ssrow              ; the widths: what the texts need, 9 to 30,
          lda cvfrom             ; (Lotus's own widths stay, but for dates)
          cmp #9
          beq :w0
+         cmp #18
+         beq :w0
          cmp #16
          bne :w3
 :w0      lda sttyp
@@ -2490,7 +2505,7 @@ tbwid    stz ssrow              ; the widths: what the texts need, 9 to 30,
          cpy #9
          beq :cw3
          cpy #16
-         beq :cw3
+         bcs :cw3
          lda #9
 :cw3     sta wkcw,x
          inx
@@ -2668,8 +2683,10 @@ sswr     jsr tbsigns
          lsr
          lsr
          and #$0007
+         beq :a1
+         cmp #5                 ; (a time)
          bne :al
-         inc
+:a1      lda #1
 :al      jsr :put
          ldx #0
 :t       cpx txn
@@ -3255,7 +3272,7 @@ wkt      dw 0
 wklrow   dw 0
 wklcol   dw 0
 wkcw     ds 258
-fb       ds 160
+fb       ds 256
 fbs      ds 24
 fbp      ds 24
 fbl      dw 0

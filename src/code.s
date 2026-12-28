@@ -3,6 +3,10 @@
 * (C) 2026 Michele Di Paola - MIT License
 
          mx %00
+REV      = 0                    ; which parts of the sources (rev.s has 1)
+FMTO     = 15                   ; the spreadsheet written with formulas
+FBOP     = $F9                  ; AppleWorks's ( and )
+FBCL     = $F4
 GSOS     MAC
          jsl $E100A8
          dw ]1
@@ -179,7 +183,9 @@ pf0      dw 260
          put cvtabs.s
          put tables.s
          put awgs.s
+         put formula.s
          put styles.s
+         put out.s
          put office.s
          put excel.s
          put offtabs.s

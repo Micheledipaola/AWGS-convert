@@ -165,9 +165,11 @@ def control(number, rect, proc, flag, more, fmt, *values, count = 0):
 def title(s):
     return string(fork.next_control(), s)
 
-def label(top, left, right, s, just = 0, h = 10, number = None):
+def label(top, left, right, s, just = 0, h = 10, number = None, bold = False):
     """just: 0 left, 1 centre, -1 right"""
     b = text(s)
+    if bold:
+        b = b'\1S\1\0' + b
     if just:                    # (System 5 has the code in the text only)
         b = struct.pack('<BBh', 1, 0x4A, just) + b
     t = fork.add(rTextForLETextBox2, fork.next_control(), b)

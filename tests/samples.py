@@ -165,3 +165,10 @@ def lotus():
     for i, (f, x) in enumerate(F):
         w.formula(i + 1, 3, x, f, 0x72 if 'date' in f else 0x02 if i < 2 else 0xFF); cells[i + 1, 3] = x
     return w.end(), cells, 1                # (@CHOOSE)
+
+def lotus_long():
+    """formulas as long as the converter's buffers, and longer"""
+    w = Lotus(); w.num(0, 0, 1.5); cells = {(0, 0): 1.5}
+    for i, n in enumerate((20, 40, 43, 44, 50, 54, 55, 60, 72, 73, 74, 90, 120, 200)):
+        w.formula(i + 1, 0, 1.5 * (n + 1), ['A1'] + ['A1', '+'] * n); cells[i + 1, 0] = 1.5 * (n + 1)
+    return w.end(), cells

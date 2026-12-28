@@ -9,11 +9,13 @@
 * source is only read.
 * cvfrom: 0 DOS 850, 1 DOS 437, 2 Windows, 3 IIgs, 4 AppleWorks WP, 5 WordStar
 * 3-4, 6 WordStar 5-7, 7 CSV, 8 dBASE, 9 Lotus, 10 AppleWorks DB, 11 its SS,
-* 12 RTF, 13 WordPerfect 5, 14 WordPerfect 4, 15 AppleWorks GS WP, 16 its SS
+* 12 RTF, 13 WordPerfect 5, 14 WordPerfect 4, 15 AppleWorks GS WP, 16 its SS,
+* 17 Word 97, 18 Excel 97
 * cvto: 0 Teach, 1 text, 2 AppleWorks WP, 3 DOS 850, 4 DOS 437, 5 Windows, 6
 * AppleWorks SS, 7 its DB, 8 CSV with commas, 9 CSV with semicolons, 10 RTF,
 * 11 AppleWorks GS WP, 12 WordPerfect IIgs, 13 WordPerfect 4.2, 14 Word 97,
-* 15 Excel 97
+* 15 Excel 97, 16 AppleWorks GS SS. Also from 17 Word 97, 18 Excel 97: these and
+* to 16 are in the third segment, that is made from the same sources (REV = 1)
 
 CVBUF    = 8192
 CVAWW    = 76                   ; AppleWorks lines: characters at most
@@ -28,6 +30,7 @@ A_CVNOT  = 9
 A_CVTAB  = 10
 A_CVMANY = 11
 A_CVBIG  = 12
+A_CVKIND = 13
 S_CVIN   = $1007                ; strings
 S_CVOUT  = $1008
 S_EXT    = $1100                ; + cvto: the ends of the names
@@ -41,6 +44,7 @@ P_FROM   = $310                 ; the first items of the pop-up menus
 P_TO     = $340
 P_TAB    = $360
 
+         DO REV-1               ; (all this only in the segment with windows)
 * the words that go into a file, once
 cvstrs   lda #S_FIELD
          ldx #stfld
@@ -57,16 +61,6 @@ cvstrs   lda #S_FIELD
          lda #S_ERR
          ldx #sterr
          jmp string
-* C set: the kind A is a table
-cvistab  cmp #16
-         bcs :r
-         cmp #12
-         bcs :no
-         cmp #7
-:r       rts
-:no      clc
-         rts
-
 convert  lda #S_CVIN            ; "The file to convert:"
          jsr getfile
          bcc *+3
@@ -99,16 +93,19 @@ convert  lda #S_CVIN            ; "The file to convert:"
          plp
          bcc :win
          jmp cvfail
-:win     ldx #14                ; to begin with: Word, or Excel
-         lda cvfrom
-         jsr cvistab
-         bcc :w1
-         inx
-:w1      stx cvto
-         jsr cvwin              ; the choices
+:win     jsr cvwin              ; the choices
          bcc :go
          rts
-:go      jsr cvoname            ; Save as..., with a name to start from
+:go      lda cvfrom             ; Word to Word, Excel to Excel: no
+         cmp #17
+         bcc :go1
+         sbc #3
+         cmp cvto
+         bne :go1
+         lda #A_CVKIND
+         jsr alert
+         bra :win
+:go1     jsr cvoname            ; Save as..., with a name to start from
          lda #S_CVOUT
          ldx #cvonm
          jsr putfile
@@ -264,7 +261,11 @@ cvfail   lda cverr
          jmp alert
 :2b      cmp #$FFFB
          beq :2c
-:2d      cmp #$FFFD
+:2d      cmp #$0201             ; no memory
+         bne :2e
+         lda #1
+         jmp alert
+:2e      cmp #$FFFD
          bne :3
          lda cvkind             ; its name
          ldx #sub0
@@ -737,7 +738,14 @@ cvmagic  lda sfgood+4           ; by the file type: AppleWorks GS's
          bne :m6
          ldx #13
          bra :kc
-:m6      ldx #0                 ; by the first bytes
+:m6      cmp #$CFD0             ; Word, Excel: a compound file
+         bne :m7
+         lda cfbuf+2
+         cmp #$E011
+         bne :m7
+         jsr cvole
+         bcs :kc
+:m7      ldx #0                 ; by the first bytes
 :t       lda cvmags,x
          beq :dbf
          sta cvkind
@@ -785,6 +793,45 @@ cvmagic  lda sfgood+4           ; by the file type: AppleWorks GS's
          rts
 :no      clc
          rts
+* which one: X = 17 or 18, C set, by the names in its directory
+cvole    lda cfbuf+$30          ; (the sector it is in) * 512
+         inc
+         stz cfmk+6
+         stz cfmk+8
+         sta cfmk+7
+         asl cfmk+6
+         rol cfmk+8
+         jsr cvopen
+         bcs :no
+         lda cvso+2
+         sta cfmk+2
+         GSOS $2016;cfmk        ; SetMark
+         jsr cvfill
+         jsr cvclose
+         ldx #0
+:l       cpx cvil
+         bcs :no
+         lda cfbuf,x
+         cmp #'W'
+         bne :n
+         ldy #17
+         lda cfbuf+8,x
+         cmp #'D'               ; WordDocument
+         beq :y
+         iny
+         cmp #'b'               ; Workbook
+         beq :y
+:n       txa
+         clc
+         adc #128
+         tax
+         bra :l
+:y       tyx
+         sec
+         rts
+:no      stz cverr              ; (another kind)
+         clc
+         rts
 cvmags   dw S_KIND,$57FF,$4350   ; WordPerfect 6
          dw S_KIND+1,$0000,$0002 ; Quattro Pro, Symphony
          dw S_KIND+2,$BE31,$0000 ; Word for DOS
@@ -793,34 +840,12 @@ cvmags   dw S_KIND,$57FF,$4350   ; WordPerfect 6
          dw S_KIND+4,$4B50,$0403 ; ZIP
          dw 0
 * ---- the window: from, to, join lines; C set: cancelled ----
-cvwin    pha
-         pha
-         pea 0
-         pea 0
-         pea 0
-         pea 0
-         lda pbank
-         pha
-         pea cvdraw
-         pea 0
-         pea 0
-         pea 2                  ; rWindParam1 1
-         pea 0
-         pea 1
-         pea $800E
-         TOOL $610E             ; NewWindow2
-         pla
-         sta swin
-         pla
-         sta swin+2
+cvwin    lda #1
+         ldx #cvdraw
+         jsr newwin
          bcc :ok
-         sec
          rts
-:ok      lda swin+2
-         pha
-         lda swin
-         pha
-         TOOL $1B04             ; SetPort
+:ok
          lda cvfrom             ; (the lists are in another order)
          ldx #cvflst
          jsr cvidx
@@ -829,9 +854,17 @@ cvwin    pha
          ldx #35
          jsr setval
          lda #P_TO              ; the two lists: texts, tables (Word and
-         ldx #36                ; Excel are the first ones)
+         ldx cvfrom             ; Excel are the first ones; from these:
+         cpx #17                ; AppleWorks GS)
+         bne *+5
+         lda #P_TO+9
+         ldx #36
          jsr setval
          lda #P_TAB
+         ldx cvfrom
+         cpx #18
+         bne *+5
+         lda #P_TAB+1
          ldx #44
          jsr setval
          lda #1
@@ -855,7 +888,12 @@ cvwin    pha
          cmp #2
          beq :end
          cmp #1
+         beq :go
+         cmp #3
          bne :loop
+         jsr cvhelp
+         bra :loop
+:go
          ldx #35
          jsr getval
          sec
@@ -897,6 +935,65 @@ cvwin    pha
          lda hit
          cmp #2                 ; C set: Cancel
          rts
+* the help: a window over the other one, until its button
+cvhelp   lda swin
+         pha
+         lda swin+2
+         pha
+         lda #2
+         ldx #cvhdrw
+         jsr newwin
+         bcs :x
+:l       jsr modal
+         cmp #1
+         bne :l
+         lda swin+2
+         pha
+         lda swin
+         pha
+         TOOL $0B0E             ; CloseWindow
+:x       pla
+         sta swin+2
+         pla
+         sta swin
+setwin   lda swin+2
+         pha
+         lda swin
+         pha
+         TOOL $1B04             ; SetPort
+         rts
+cvhdrw   pha
+         pha
+         TOOL $1C04             ; GetPort
+         TOOL $1010             ; DrawControls
+         rtl
+* the window of the resource A, X what draws it -> swin; C set: an error
+newwin   sta aid
+         pha
+         pha
+         pea 0
+         pea 0
+         pea 0
+         pea 0
+         lda pbank
+         pha
+         phx
+         pea 0
+         pea 0
+         pea 2                  ; rWindParam1
+         pea 0
+         lda aid
+         pha
+         pea $800E
+         TOOL $610E             ; NewWindow2
+         pla
+         sta swin
+         pla
+         sta swin+2
+         bcs :r
+         jsr setwin
+         clc
+:r       rts
 * show what goes with the kind of file chosen: texts have one list of what
 * can be made, tables another; the note on the code pages is for 850 and 437
 cvcp     ldx #35
@@ -981,9 +1078,9 @@ cvidx    sta cvnb
 :y       tya
          rts
 * the lists' lines: what cvfrom and cvto are for each
-cvflst   dw 0,1,5,6,14,13,12,8,9,7,2,3,4,15,10,11,16
+cvflst   dw 0,1,5,6,14,13,12,17,8,9,7,18,2,3,4,15,10,11,16
 cvtlst   dw 14,10,3,4,5,13,0,1,2,11,12
-cvblst   dw 15,8,9,6,7
+cvblst   dw 15,16,8,9,6,7
 cvctls   dw 36,0,1
          dw 37,0,1
          dw 46,0,1
@@ -1070,11 +1167,69 @@ cvoname  lda cvname
          bra :x1
 :xd      stx cvonm
          rts
-cvmax    dfb 15,15,15,12,12,12,15,15,12,12,12,15,15,11,12,12
+cvmax    dfb 15,15,15,12,12,12,15,15,12,12,12,15,15,11,12,12,15
 cvext    ds 260
 
+* ---- the other segment (rev.s) reads Word and Excel and writes AppleWorks GS
+* spreadsheets: it gets what is in rvlst, it gives back what is in rvback ----
+cvrun    lda cvfrom
+         cmp #17
+         bcs :go
+         lda cvto
+         cmp #16
+         bcs :go
+         jmp cvrun1
+:go      stz cverr
+         pha
+         pha
+         lda userid
+         pha
+         pea 1
+         pea 3
+         TOOL $0B11             ; LoadSegNum
+         pla
+         plx
+         bcs :no
+         sta :jsl+1
+         txa
+         sep #$20
+         sta :jsl+3
+         rep #$20
+         ldx #rvlst
+         ldy pbank
+         lda userid
+:jsl     jsl $FFFFFF
+         lda userid
+         pha
+         pea 1
+         pea 3
+         TOOL $0C11             ; UnloadSegNum
+         bra :r
+:no      lda #$0201             ; out of memory
+         sta cverr
+:r       lda cverr
+         cmp #1                 ; C set: an error
+         rts
+         FIN
+rvlst    dw cvfrom,2,cvto,2,cvjoin,2,cvhdr,2,cvsep,2,cvcom,2,cvcs,2
+         dw cvsrc,260,pathbuf,260,sfgood,10
+         dw stfld,1300,0,0
+rvback   dw cverr,2,cvloss,2,cvcut,2,cvform,2,cvkind,2,0,0
+
+* C set: the kind A is a table
+cvistab  cmp #17                ; (Word)
+         beq :no
+         cmp #16
+         bcs :r
+         cmp #12
+         bcs :no
+         cmp #7
+:r       rts
+:no      clc
+         rts
+
 * ---------------- the conversion: cvsrc -> pathbuf ----------------
-cvrun    stz cverr
+cvrun1   stz cverr
          stz cvloss
          stz cvcr
          stz cvback
@@ -1144,6 +1299,11 @@ cvrun    stz cverr
          cmp #15
          bne *+5
          jmp aghead
+         DO REV
+         cmp #17
+         bne *+5
+         jmp wdhead
+         FIN
          rts
 :start   lda cvto
          bne *+5
@@ -1268,6 +1428,9 @@ cvgetc   lda cvfrom
          jmp (:t,x)
 :t       dw :l,:l,:l,:te,awget,wsget,wsget,:l,:l,:l,:l,:l
          dw rtfget,wp5get,wp4get,agget
+         DO REV
+         dw 0,wdget
+         FIN
 :te      jsr ternext            ; (Teach's styles)
 :l       jsr cvget
          bcc *+3
@@ -1928,6 +2091,11 @@ cvclose  GSOS $2014;cvscl
          rts
 * fill the buffer; at the end cvil = 0
 cvfill   stz cvip
+         DO REV
+         lda olon               ; a stream of a compound file (ole.s)
+         beq *+5
+         jmp olfill
+         FIN
          stz cvil
          GSOS $2012;cvrd
          bcc :ok
@@ -2030,8 +2198,8 @@ cvflush  lda cvop
 * ---- data ----
 * Teach, text, AppleWorks; DOS and Windows texts are BIN: in a TXT file
 * PRODRIVE would turn the line ends once more
-cvtyp    dw $50,$04,$1A,$06,$06,$06,$1B,$19,$06,$06,$06,$50,$A0,$06,$06,$06
-cvaux    dw $5445,0,0,0,0,0,0,0,0,0,0,$8010,0,0,0,0
+cvtyp    dw $50,$04,$1A,$06,$06,$06,$1B,$19,$06,$06,$06,$50,$A0,$06,$06,$06,$51
+cvaux    dw $5445,0,0,0,0,0,0,0,0,0,0,$8010,0,0,0,0,$8010
 cvso     dw 3
          dw 0
          adrl 0

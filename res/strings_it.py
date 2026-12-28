@@ -1,13 +1,13 @@
 # AWGS Convert - testi in italiano (vedi strings_en.py)
 S = {
- 'version':     "1.0",
+ 'version':     "1.1",
  'short':       "AWGS Convert",
- 'long':        "AWGS Convert 1.0 (C) 2026 Michele Di Paola",
+ 'long':        "AWGS Convert 1.1 (C) 2026 Michele Di Paola",
  'a_ndmem':     "72|AWGS Convert non si può aprire: non c'è abbastanza memoria, o il suo file non è più dov'era.|^#0",
  'a_nd640':     "42|AWGS Convert vuole un programma con lo schermo a 640 punti.|^#0",
  'w_conv':      "  Converti  ",
- 's_name':      "AWGS Convert 1.0",
- 's_conv':      "file MS-DOS\rin Office 97",
+ 's_name':      "AWGS Convert 1.1",
+ 's_conv':      "MS-DOS, Office,\rAppleWorks GS",
  's_copy':      "(C) 2026\rMichele Di Paola",
  'title_w':     80,
  'l_cvfile':    "File:",
@@ -15,8 +15,8 @@ S = {
  'l_cvto':      "Crea:",
  'v_cvfrom':    ["testo DOS (code page 850)", "testo DOS (437, americano)",
                  "documento WordStar 3 o 4", "documento WordStar 5, 6 o 7",
-                 "WordPerfect 4 (DOS) o IIgs", "WordPerfect 5 (DOS)", "RTF (Word)",
-                 "dBASE o FoxPro (DBF)", "Lotus 1-2-3 (WKS, WK1)", "tabella CSV",
+                 "WordPerfect 4 (DOS) o IIgs", "WordPerfect 5 (DOS)", "RTF (Word)", "documento Word 97",
+                 "dBASE o FoxPro (DBF)", "Lotus 1-2-3 (WKS, WK1)", "tabella CSV", "cartella di lavoro Excel 97",
                  "testo Windows", "testo GS/OS o Teach", "testo di AppleWorks",
                  "testo di AppleWorks GS", "database di AppleWorks",
                  "foglio di AppleWorks", "foglio di AppleWorks GS"],
@@ -24,7 +24,8 @@ S = {
                  "testo DOS (437, americano)", "testo Windows", "WordPerfect 4.2 (DOS)",
                  "documento Teach", "testo GS/OS", "testo di AppleWorks",
                  "testo di AppleWorks GS", "WordPerfect per IIgs"],
- 'v_cvtab':     ["cartella di lavoro Excel 97", "CSV con virgole (1.5)", "CSV con punto e virgola (1,5)",
+ 'v_cvtab':     ["cartella di lavoro Excel 97", "foglio di AppleWorks GS",
+                 "CSV con virgole (1.5)", "CSV con punto e virgola (1,5)",
                  "foglio di AppleWorks", "database di AppleWorks"],
  'c_cvjoin':    "Unisci le righe di ogni paragrafo",
  'c_cvhdr':     "La prima riga ha i nomi dei campi",
@@ -37,7 +38,7 @@ S = {
  'p_cvout':     "Registra col nome:",
  'a_cverr':     "72|Non sono riuscito a convertire il file: errore GS/OS $*0. Non ho lasciato niente a metà.|^#0",
  'a_cvbin':     "72|Non sembra né un testo né una tabella: non posso convertirlo.|^#0",
- 'a_cvbad':     "72|Non è un file di AppleWorks, oppure è danneggiato.|^#0",
+ 'a_cvbad':     "72|Il file è danneggiato, oppure non è del tipo scelto.|^#0",
  'a_cvsame':    "72|Il nuovo file deve avere un altro nome o un'altra cartella: l'originale non si tocca.|^#0",
  'a_cvdone':    "73|*0 è pronto.|^#0",
  'a_cvloss':    "73|*0 è pronto.\r\rCaratteri che lì non esistono: *1. Al loro posto c'è un punto interrogativo.|^#0",
@@ -45,10 +46,27 @@ S = {
  'a_cvtab':     "83|*0 è pronto.\r\rCelle accorciate o lasciate fuori: *1. Formule diventate valori: *2. Caratteri diventati punti interrogativi: *3.|^#0",
  'a_cvmany':    "72|Un documento di AppleWorks GS creato qui ha al massimo 5400 paragrafi, e questo testo ne ha di più.|^#0",
  'a_cvbig':     "72|Il nuovo file sarebbe troppo grande: un file Word o Excel creato qui può arrivare a 7 MB.|^#0",
+ 'a_cvkind':    "72|Il file è già di questo tipo: scegline un altro da creare.|^#0",
+ 'b_help':      "Aiuto",
+ 'help_w':      70,
+ 'b_ok':        "OK",
+ 'w_help':      "  Aiuto  ",
+ 's_help1':     "Come si usa",
+ 's_help':      "Scegli un file, controlla di che tipo è, scegli che cosa creare, poi il nome e la\r"
+                "cartella del nuovo file. Il file originale non cambia mai.\r"
+                "Excel, CSV, Lotus 1-2-3 e dBASE diventano fogli di AppleWorks GS; Word, RTF e i\r"
+                "programmi di testo MS-DOS diventano testi di AppleWorks GS. E viceversa.\r"
+                "Un database di AppleWorks GS va prima registrato come testo.",
+ 's_cred1':     "Crediti",
+ 's_cred':      "GS Transporter Tools (pct-tools), Michele Di Paola: il motore di conversione\r"
+                "A2Works e A2Convert, José Ricci: l'idea di Office 97 sull'Apple II\r"
+                "brejouxworks, Antoine Vignau: il sorgente ricostruito di AppleWorks GS\r"
+                "Merlin 32, Brutal Deluxe Software e Bill Chatfield: l'assemblatore\r"
+                "GSSquared, Jawaid Bazyar: l'emulatore per le prove",
  'ext':         [".TEACH", ".TEXT", ".AW", ".TXT", ".TXT", ".TXT", ".SS", ".DB", ".CSV", ".CSV",
-                 ".RTF", ".AWGS", ".WP", ".WP", ".DOC", ".XLS"],
+                 ".RTF", ".AWGS", ".WP", ".WP", ".DOC", ".XLS", ".AWGS"],
  'kinds':       ["WordPerfect 6 o successivo, o con una password", "Quattro Pro o Symphony", "Word (DOS)",
-                 "Word o Excel (Windows)", "ZIP", "database di AppleWorks GS (prima registralo come testo)",
+                 "Word 6/95 o Excel 5/95, oppure con una password", "ZIP", "database di AppleWorks GS (prima registralo come testo)",
                  "impaginazione o disegno di AppleWorks GS"],
  'x_field':     "Campo ",
  'x_sheet':     "Foglio1",
