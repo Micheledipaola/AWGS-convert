@@ -24,7 +24,7 @@ comment(1, S['long'] + " - MIT License")
 alert(1, S['a_ndmem'])
 alert(2, S['a_nd640'])
 for i, k in enumerate(['a_cverr', 'a_cvbin', 'a_cvbad', 'a_cvsame', 'a_cvdone', 'a_cvloss',
-		'a_cvnot', 'a_cvtab', 'a_cvmany', 'a_cvbig', 'a_cvkind']):
+		'a_cvnot', 'a_cvtab', 'a_cvmany', 'a_cvbig', 'a_cvkind', 'a_cvcalc']):
 	alert(3 + i, S[k])
 string(0x1007, S['p_cvin'])
 string(0x1008, S['p_cvout'])
@@ -40,8 +40,8 @@ edit_default(0x1005)
 LX = 132
 window(1, (34, 12, 184, 628), S['w_conv'],
 	label(74, 0, 124, S['s_name'], 1),
-	label(88, 0, 124, S['s_conv'], 1, 20),
-	label(120, 0, 124, S['s_copy'], 1, 20),
+	label(88, 0, 124, S['s_conv'], 1, 30),
+	label(122, 0, 124, S['s_copy'], 1, 20),
 	label(8, LX, LX + S['title_w'], S['l_cvfile']),
 	popup(35, 24, LX, 604, S['title_w'], S['l_cvfrom'], S['v_cvfrom'], 0x310),
 	popup(36, 42, LX, 604, S['title_w'], S['l_cvto'], S['v_cvto'], 0x340),
@@ -57,10 +57,10 @@ window(1, (34, 12, 184, 628), S['w_conv'],
 	frame = 0x80A0)
 
 # ---- the help and the credits ----
-window(2, (26, 26, 188, 614), S['w_help'],
+window(2, (26, 26, 196, 614), S['w_help'],
 	label(7, 12, 576, S['s_help1'], bold = True),
 	label(19, 12, 576, S['s_help'], 0, 50),
-	label(74, 12, 576, S['s_cred1'], bold = True),
-	label(86, 12, 576, S['s_cred'], 0, 50),
-	button(1, 143, 476, 576, S['b_ok'], flag = 1, key = 0x0D),
+	label(71, 12, 576, S['s_cred1'], bold = True),
+	label(82, 12, 576, S['s_cred'], 0, 70),
+	button(1, 154, 476, 576, S['b_ok'], flag = 1, key = 0x0D),
 	frame = 0x80A0)

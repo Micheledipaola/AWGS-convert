@@ -32,6 +32,7 @@ SANE1    MAC                    ; one operand
          TOOL $090A
          <<<
 
+         DO BIF
 xlsrd    jsr olopen
          bcc *+5
          jmp :r
@@ -330,6 +331,7 @@ xlgfmt   lda cfout
          sta xlft,x
          rep #$20
 :r       rts
+         FIN
 * the format in txt -> A
 xlclas   ldx #22
 :z       stz xcd,x
@@ -547,6 +549,7 @@ xlbf     dfb $01,$02,$22,$04,$24,$03,$03,$23,$23,$05,$25,$27,$01,$01,$08,$08
          dfb $01,$01,$01,$01,$01,$04,$04,$24,$24,$04,$03,$24,$23,$09,$0B,$09
          dfb $17,$01
 
+         DO BIF
 * ---- texts ----
 * a byte of the record, or of the next one (CONTINUE)
 xlbyte   ldx xri
@@ -673,6 +676,7 @@ xlgsst   jsr xlword
          beq *+5
          jmp :l
 :r       rts
+         FIN
 * txt -> memory
 xlkeep   lda xsin               ; a new block of places?
          and #$3FFF
@@ -742,6 +746,7 @@ xlkeep   lda xsin               ; a new block of places?
          sta xsfr
 :r       rts
 
+         DO BIF
 * ---- a sheet ----
 xlcolw   lda xcnt
          bne :r
@@ -779,6 +784,7 @@ xlcell   lda xcnt
          lda cfout+2
          sta stcol
          lda cfout,x
+         FIN
 xlsty    ldy #1                 ; its style
          cmp xxn
          bcs :n
@@ -791,6 +797,7 @@ xlsty    ldy #1                 ; its style
          stz stover
          clc
          rts
+         DO BIF
 xlrnum   ldx #4
          jsr xlcell
          bcs :r
@@ -864,6 +871,7 @@ xlrk     lda cfout,x
          SANE xl100;gsext;$0406 ; FDIVI
 :x       jmp gsx2d
 xl100    dw 100
+         FIN
 * the number in nbval, as the cell's style wants
 xlnum    lda xfsty
          and #$000F
@@ -1038,13 +1046,17 @@ xltxt    ldx #0
 :n       ora #1
          jmp tbcell
 :al      dfb 0,$20,$40,$30,0,0,0,0
+         DO BIF
 xlrsst   ldx #4
          jsr xlcell
          bcs :r
          lda cfout+8
          bne :r
          lda cfout+6            ; which text
-         cmp xssn
+         jmp xlsstn
+:r       rts
+         FIN
+xlsstn   cmp xssn
          bcs :r
          pha
          xba
@@ -1085,6 +1097,7 @@ xlrsst   ldx #4
          bra :c
 :d       jmp xltxt
 :r       rts
+         DO BIF
 xlrlab   ldx #4
          jsr xlcell
          bcs :r
@@ -1121,6 +1134,7 @@ xlrbe    ldx #4                 ; true, false, an error
          sta xfsty
          jmp xlfput
 :v       pla
+         FIN
 xlbool   ldx #xltrue
          cmp #0
          bne :w
@@ -1136,6 +1150,7 @@ xltrue   asc 'TRUE',00
 xlfals   asc 'FALSE',00
 
 * ---- formulas ----
+         DO BIF
 * the cell waits for the record after it: the text, the shared formula
 xlrfm    ldx #4
          jsr xlcell
@@ -1167,16 +1182,21 @@ xlrfm    ldx #4
 xlafs    stz xri                ; its text
          jsr xlword
          jsr xlstr0
+         FIN
 xlfgo    stz xpend              ; the cell
          lda xfrow
          sta strow
          lda xfcol
          sta stcol
          stz stlen
+         DO BIF
          lda cvto
          cmp #16
          bne :val
          jsr xlftok
+         ELSE
+         jsr fxkeep             ; (sheets.s)
+         FIN
          bcs :val
          lda xfval+6            ; what it gives: a number?
          cmp #$FFFF
@@ -1246,6 +1266,7 @@ xlfput   jsr xlflag
          lda #8
          jmp tbcell
 
+         DO BIF
 * a formula that more cells have, for the cell that waits: keep it
 xlafsh   lda cfout+8
          cmp #250
@@ -1444,6 +1465,7 @@ xlftok   jsr xfinit
          and #$FF00
          ora fbx
 :c1      rts
+         FIN
 * how long each token is; 0: not in these
 xltkl    dfb 0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,0
          dfb 0,0,1,1,1,1,1,3,0,4,0,0,2,2,3,9

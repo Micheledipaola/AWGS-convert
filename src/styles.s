@@ -340,44 +340,6 @@ rtfget   jsr rtb
          bra :b
 :a10     sec
          rts
-* the Unicode character A as the IIgs has it (or ?, counted); C set: none (an
-* accent that goes on the letter before)
-cvunic   cmp #$80
-         bcc :r
-         sta cvunn
-         ldx #0
-:u       lda cvuni,x
-         beq :u0
-         cmp cvunn
-         beq :uf
-         inx
-         inx
-         inx
-         bra :u
-:u0      lda cvunn              ; Latin 1: as Windows's
-         cmp #$A0
-         bcc :uq
-         cmp #$100
-         bcs :uq
-         tax
-         lda cvtin+256-$80,x
-         and #$00FF
-         bne :ok
-:uq      lda cvunn
-         cmp #$0300
-         bcc :uq1
-         cmp #$0370
-         bcs :uq1
-         sec
-         rts
-:uq1     inc cvloss
-         lda #'?'
-         bra :ok
-:uf      lda cvuni+2,x
-         and #$00FF
-:ok      clc
-:r       rts
-cvunn    dw 0
 rtal     cmp #'A'               ; C set: a letter
          bcc :r
          cmp #'Z'+1
@@ -599,6 +561,12 @@ rtff1    asc '\f1\fs20 ',00
 * ---------------- a change of style, on the way out ----------------
 * cvsty is the style of the next character, cvosty the one that is on
 cvstch   lda cvto
+         DO NWT
+         cmp #17                ; (texts.s looks at cvsty by itself)
+         bcc *+3
+         rts
+         cmp #0
+         FIN
          bne *+5
          jmp terun
          cmp #2

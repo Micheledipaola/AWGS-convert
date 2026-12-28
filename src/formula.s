@@ -430,6 +430,7 @@ xftab    XFT 0;1;24             ; ABS
          XFT 1;0;336            ; CONCATENATE
          XFT 1;0;100            ; CHOOSE
 
+         DO TBL
 * ---- a Lotus formula: the cell with it, or its value ----
 xlwfor   jsr xlrpn
          bcc :ok
@@ -463,6 +464,7 @@ wkfval   jsr wkdate             ; the value of the Lotus formula alone
          bcc :d
          jmp wkval
 :d       jmp wkdd
+         FIN
 * nbval = the error X
 xlerr    stx nbval+2
          lda #2
@@ -491,6 +493,7 @@ xlform   ldx #6
          adc #10
          sta stlen
          rts
+         DO TBL
 * what the formula gives, when it is a text: its cell is the last one added
 xlwstr   lda strow
          cmp wklrow
@@ -545,6 +548,7 @@ xlwstr   lda strow
          bcc :c
          lda wkn
          sta fbl
+         FIN
 xlftxt   sep #$20               ; txt and the tokens -> a cell
          lda txn
          sta stdat
@@ -575,6 +579,7 @@ xlftxt   sep #$20               ; txt and the tokens -> a cell
          lda #9
          jmp tbcell
 
+         DO TBL
 * the tokens at cfout+15 -> fb; C set: no
 xlrpn    jsr xfinit
          lda strow
@@ -742,6 +747,7 @@ xlrpn    jsr xfinit
          ldy wky
          bra :s
 :se      jmp xflen
+         FIN
 * a character of a text in a formula: only the ones up to 255
 xfch     cmp #$80
          bcc :1
@@ -764,6 +770,7 @@ xflen    lda fbl                ; the length: what came after the two bytes
          rep #$20
          rts
 
+         DO TBL
 * Lotus's codes: what to do (:acts), with what
 xlops    dfb 1,0,2,0,3,0,4,0,5,0,6,0,7,0,0,0
          dfb 12,0,8,$03,8,$04,8,$05,8,$06,8,$07,8,$0B,8,$0E ; 8: - + - * / ^ = <>
@@ -789,6 +796,7 @@ xlops    dfb 1,0,2,0,3,0,4,0,5,0,6,0,7,0,0,0
          dfb 0,0,10,XFEXACT,0,0,0,0,0,0,0,0,0,0               ; 70
          dfb 10,XFSLN,10,XFSYD                                ; 77
 
+         FIN
 * ---- data ----
 xfbad    dw 0
 xfhow    dw 0

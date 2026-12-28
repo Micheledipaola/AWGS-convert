@@ -6,6 +6,13 @@
 
          mx %00
 REV      = 1                    ; which parts of the sources
+UI       = 0                   ; the windows
+TBL      = 1                   ; the tables of the first version
+XLW      = 0                   ; writing Excel workbooks
+BIF      = 1                   ; reading them
+NWT      = 0                   ; Word 2007, OpenDocument texts
+CVBUF    = 8192                 ; how much is read at a time
+CVOUT    = 8192                ; how much is written at a time
 FMTO     = 16                   ; the spreadsheet written with formulas
 FBOP     = $03                  ; its ( and )
 FBCL     = $04
@@ -18,71 +25,7 @@ TOOL     MAC
          ldx #]1
          jsl $E10000
          <<<
-RVP      = $60                  ; dp: the caller's list, a variable of it
-RVQ      = $64
-
-* A the user ID, Y:X the list of the caller's variables (rvlst, then rvback),
-* that is the same as ours but for the addresses
-start    phb
-         phk
-         plb
-         sta userid
-         stx RVP
-         sty RVP+2
-         sty RVQ+2
-         phb                    ; our bank, for long pointers to our data
-         phb
-         pla
-         and #$00FF
-         sta pbank
-         ldx #0
-:l       lda rvlst,x
-         beq :go
-         txy
-         lda [RVP],y
-         sta RVQ
-         lda rvlst+2,x
-         sta rvn
-         lda rvlst,x
-         phx
-         tax
-         ldy #0
-:c       lda [RVQ],y
-         sta: 0,x
-         inx
-         inx
-         iny
-         iny
-         cpy rvn
-         bcc :c
-         plx
-         inx
-         inx
-         inx
-         inx
-         bra :l
-:go      lda cvfrom             ; (a compound file)
-         stz olon
-         jsr cvrun1
-         lda RVP+2              ; (docrd.s has used it)
-         sta RVQ+2
-         ldx #rvback-rvlst
-:b       lda rvlst,x
-         beq :r
-         txy
-         pha
-         lda [RVP],y
-         sta RVQ
-         ply
-         lda: 0,y               ; (all words)
-         sta [RVQ]
-         inx
-         inx
-         inx
-         inx
-         bra :b
-:r       plb
-         rtl
+         put seghead.s
 * what common.s has in the other one
 upc      cmp #'a'
          bcc :r
@@ -90,7 +33,6 @@ upc      cmp #'a'
          bcs :r
          and #$DF
 :r       rts
-rvn      dw 0
 userid   dw 0
 pbank    dw 0
 sfgood   ds 10
@@ -101,6 +43,7 @@ tch      dw 0
 cnt      dw 0
 
          put convert.s
+         put txteng.s
          put cvtabs.s
          put tables.s
          put awgs.s
@@ -116,4 +59,4 @@ dcput                           ; (Word files are written by the other one)
 dcstart
 dcend    rts
 cfbuf    ds 8192
-cfout    ds 8448
+cfout    ds CVOUT+256

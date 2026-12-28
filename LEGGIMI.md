@@ -1,13 +1,13 @@
 # AWGS Convert
 
 Un accessorio di scrivania (NDA) per Apple IIgs (GS/OS, System 5.0.4 o successivo) che converte i
-file dei programmi MS-DOS, di Word 97 ed Excel 97, di AppleWorks e di AppleWorks GS
+file dei programmi MS-DOS, di Office e OpenDocument, di AppleWorks e di AppleWorks GS
 dall'uno all'altro. In inglese e in italiano. ([English](README.md))
 
 | Legge | Crea |
 |---|---|
-| **Testi:** DOS (code page 850 e 437), Windows, GS/OS e Teach, WordStar da 3 a 7, WordPerfect 4, 5 e per IIgs, RTF, **Word 97 (.doc)**, AppleWorks, AppleWorks GS | **Word 97 (.doc)**, RTF, testo DOS e Windows, WordPerfect 4.2, Teach, testo GS/OS, AppleWorks, **AppleWorks GS**, WordPerfect per IIgs |
-| **Tabelle:** dBASE e FoxPro (DBF), Lotus 1-2-3 (WKS, WK1), CSV, **Excel 97 (.xls)**, database e foglio di AppleWorks, foglio di AppleWorks GS | **Excel 97 (.xls)**, **foglio di AppleWorks GS**, CSV con virgole o punto e virgola, foglio e database di AppleWorks |
+| **Testi:** DOS (code page 850 e 437), Windows, GS/OS e Teach, WordStar da 3 a 7, WordPerfect 4, 5 e per IIgs, RTF, **Word (.doc, .docx)**, **OpenDocument (.odt)**, AppleWorks, AppleWorks GS, MouseWrite | **Word (.doc, .docx)**, **OpenDocument (.odt)**, RTF, testo DOS e Windows, WordPerfect 4.2, Teach, testo GS/OS, AppleWorks, **AppleWorks GS**, WordPerfect per IIgs |
+| **Tabelle:** dBASE e FoxPro (DBF), Lotus 1-2-3 (WKS, WK1), CSV, DIF, VisiCalc, **Excel (.xls, .xlsx)**, **OpenDocument (.ods)**, database e foglio di AppleWorks, foglio di AppleWorks GS, MouseCalc | **Excel (.xls, .xlsx)**, **OpenDocument (.ods)**, **foglio di AppleWorks GS**, CSV con virgole o punto e virgola, DIF, foglio e database di AppleWorks, MouseCalc |
 
 ## Installazione
 
@@ -15,8 +15,9 @@ Copia `AWGS.Convert` in `System/Desk.Accs` del disco di avvio e riavvia: lo trov
 nel menu Mela di ogni programma con le finestre e lo schermo a 640 punti, anche
 AppleWorks GS. In memoria resta meno di 1 KB; il convertitore (64 KB) viene
 caricato quando lo apri e se ne va quando finisce, quindi il disco di avvio deve
-essere inserito. Una seconda parte (64 KB) va e viene solo per leggere i file Word
-ed Excel e per scrivere i fogli di AppleWorks GS. Mentre è aperto, i menu del
+essere inserito. Altre parti (64 KB l'una, una per volta) vanno e vengono solo per i
+file Word, Excel e OpenDocument, i fogli di AppleWorks GS, DIF, VisiCalc e MouseCalc;
+per leggere .docx, .xlsx, .odt e .ods servono altri 128 KB. Mentre è aperto, i menu del
 programma aspettano. Il pulsante Aiuto spiega come si usa e cita gli autori dei
 lavori da cui nasce.
 
@@ -40,7 +41,18 @@ lavori da cui nasce.
   cella. `ROUND` può differire nell'ultima cifra quando il numero è a metà.
 - I database di AppleWorks GS non vengono letti né creati: prima registrali come testo.
 - I caratteri passano per quelli del IIgs: chi non c'è diventa `?` e viene contato.
-- Un file Word o Excel creato qui può arrivare a 7 MB.
+- Un file Word o Excel 97 creato qui può arrivare a 7 MB.
+- .xlsx e .ods: il primo foglio visibile, fino a 16383 righe e 255 colonne, testi fino a 250 caratteri, formule
+  (relative, fisse, intervalli, condivise; non quelle che guardano altri fogli o usano nomi), aspetto dei numeri, date,
+  larghezze, neretto, allineamento. Una data con l'ora diventa testo. Non passano colori, bordi e grafici.
+- .docx e .odt: come Word 97. I file creati qui non sono compressi: più grandi, ma scritti molto prima.
+  Ogni file che contengono viene controllato con il suo CRC: se è danneggiato viene rifiutato. I file con una
+  password non vengono letti.
+- DIF ha solo valori, in ASCII (`Citta'`), senza formule né larghezze.
+- I file VisiCalc (/SS) hanno le formule ma non i risultati. Excel e i programmi OpenDocument le calcolano quando aprono
+  il file; AppleWorks GS no, e il programma lo dice: lì Seleziona tutto, Copia e Incolla le calcolano.
+- MouseCalc: 62 colonne e 254 righe; le sue funzioni diventano le stesse degli altri, le date diventano testo.
+- MouseWrite viene solo letto: mancava il programma per provare un file creato qui. Le sue righe tornano paragrafi.
 
 ## Tradurlo
 
@@ -54,8 +66,8 @@ formato della pagina (`x_paper`: A4 o Letter).
 Provato in GSSquared con ROM 03, su System 5.0.4 e 6.0.4: dal Finder, e dentro
 AppleWorks GS 1.1 in italiano (su 5.0.4). **Non provato:** i
 messaggi per lo schermo a 320 punti e per la poca memoria, un
-Apple IIgs vero, la ROM 01, altri programmi, Word 97 ed Excel 97 veri (i file sono stati aperti con
-LibreOffice, antiword e xlrd), un foglio con celle che dipendono l'una dall'altra in circolo
+Apple IIgs vero, la ROM 01, altri programmi, Microsoft Office vero (i file sono stati aperti con
+LibreOffice, antiword e xlrd), MouseCalc vero (i suoi file sono stati riletti dal convertitore di 6502retro), documenti veri di MouseWrite e VisiCalc, un foglio con celle che dipendono l'una dall'altra in circolo
 (AppleWorks GS non riuscirebbe ad aprirlo), file registrati dai programmi DOS originali.
 
 ## Crediti
@@ -63,6 +75,7 @@ LibreOffice, antiword e xlrd), un foglio con celle che dipendono l'una dall'altr
 - [pct-tools](https://github.com/Micheledipaola/pct-tools) (GS Transporter Tools), Michele Di Paola: il motore di conversione.
 - [A2Works e A2Convert](https://github.com/mac512cl/A2Works), José Ricci: l'idea di Office 97 sull'Apple II; nessun codice è stato usato.
 - [brejouxworks](https://github.com/antoinevignau/brejouxworks), Antoine Vignau: il sorgente ricostruito di AppleWorks GS; nessun codice è stato usato.
+- [RetroCalc](https://github.com/6502retro/retrocalc), [MouseCalc 2.0](https://github.com/6502retro/mousecalc-2.0-for-apple-), [MouseWrite](https://github.com/6502retro/mousewrite) e gli altri, Jonathan Adar (6502Retro): come sono fatti i file di MouseCalc e MouseWrite, e l'idea di OpenDocument sull'Apple II; nessun codice è stato usato, solo l'inizio di un foglio MouseCalc vuoto, da [RetroInv](https://github.com/6502retro/retroinv-for-apple-ii) (licenza MIT, (C) 2026 Jonathan Adar).
 - [Merlin 32](https://github.com/apple2accumulator/merlin32), Brutal Deluxe Software e Bill Chatfield: l'assemblatore.
 - [GSSquared](https://github.com/jawaidbazyar2/gssquared), Jawaid Bazyar: l'emulatore per le prove.
 

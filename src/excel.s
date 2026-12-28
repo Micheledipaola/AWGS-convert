@@ -4,6 +4,7 @@
 * them in reverse Polish, as Lotus does; AppleWorks GS's come from awgs.s.
 * (C) 2026 Michele Di Paola - MIT License
 
+         DO XLW
 xlwr     jsr tbsigns
          jsr tbwid
          ldx #xlsdir
@@ -205,6 +206,7 @@ xlflsh   lda xlrec
          stz ssp
          rts
 
+         FIN
 * what the current cell is: A = 0 a number (in nbval), 1 a text, 2 a formula;
 * xlxf: how it is shown
 xlkind   lda sttyp
@@ -408,6 +410,7 @@ xldate   ldy #8
          adc cftmp
          rts
 
+         DO XLW
 * the start of a cell's record: A the type, X the length after row, column,
 * format
 xlhead   phx
@@ -566,6 +569,7 @@ mkstr    lda txn
          sta xsn
          rts
 
+         FIN
 * ---- data ----
 xlbs     dw 0
 xlst     dw 0

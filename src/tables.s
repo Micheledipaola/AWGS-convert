@@ -312,9 +312,14 @@ stn1     lda STQ
 :no      sec
          rts
 
+         DO TBL
 * ---------------- the conversion ----------------
 * the source is open; C set: cverr
-tbrun    lda cvfrom             ; these have the names of the fields
+tbrun    lda cvphas
+         cmp #2
+         bne *+5
+         jmp :ph2
+         lda cvfrom             ; these have the names of the fields
          cmp #8
          beq :nm
          cmp #10
@@ -346,7 +351,10 @@ tbrun    lda cvfrom             ; these have the names of the fields
          lda cverr
          bne :bad
          jsr cvclose
-         jsr cvmake
+         lda cvphas
+         cmp #1
+         beq :c
+:ph2     jsr cvmake
          bcs :bad2
          lda #'.'
          sta tbodec
@@ -378,14 +386,15 @@ tbrun    lda cvfrom             ; these have the names of the fields
 :bad2    jsr stdone
          sec
          rts
-tbread   dw csvrd,dbfrd,wkrd,adbrd,assrd,gssrd
-         DO REV
-         dw xlsrd
+         FIN
+         DO BIF                 ; (not one in the other: DO does not nest)
+tbread   dw csvrd,dbfrd,wkrd,adbrd,assrd,gssrd,xlsrd
 tbwrit   dw sswr,dbwr,csvwr,csvwr,gsswr
-         ELSE
+         FIN
+         DO XLW
+tbread   dw csvrd,dbfrd,wkrd,adbrd,assrd,gssrd
 tbwrit   dw sswr,dbwr,csvwr,csvwr,xlwr
          FIN
-
 * a byte over $80 of the source, as the IIgs has it (cvcs: 850, 437,
 * Windows, the IIgs's)
 tbchr    cmp #$80
@@ -433,6 +442,7 @@ tbcell   sta sttyp
          stz stlen
 :r       rts
 
+         DO TBL
 * ---- CSV: cvsep between the fields, "..." with "" inside ----
 csvrd    stz strow
          stz stcol
@@ -773,7 +783,7 @@ wkrd     stz cvsc
          jsr cvget
          plx
          bcs :r
-         cpx #8192
+         cpx #CVOUT
          bcs :b
          sep #$20
          sta cfout,x
@@ -873,6 +883,7 @@ wkrec    lda wkpass
          jmp wkfor
 wknum    jsr wkdate             ; shown as a date?
          bcc wkdd
+         FIN
 wkval    ldx #6
 :v       lda nbval,x
          sta stdat+2,x
@@ -909,6 +920,7 @@ wkdd     lda #8
          sta stlen
          lda #4
          jmp tbcell
+         DO TBL
 wkstr    lda cvto               ; (Excel: the formula stays)
          cmp #FMTO
          bne *+5
@@ -1004,6 +1016,7 @@ wkdate   lda cfout
          sec
          rts
 :y                              ; (the same for Excel: xlsrd.s)
+         FIN
 * the day number in nbval -> YYYYMMDD in stdat; C set: it is not one
 wkday    lda nbval+6            ; 1 to 65535: the exponent 0 to 15
          bmi :no
@@ -1177,6 +1190,7 @@ i2d      stz nbval
          sta nbval+6
 :r       rts
 
+         DO TBL
 * ---- a Lotus formula -> AppleWorks's ----
 * Lotus keeps it in reverse Polish, AppleWorks as it is typed. fb holds the
 * operands on the stack one after the other: fbs(i) where each starts, fbp(i)
@@ -1925,6 +1939,7 @@ assrd    ldx #0
 :er      ldx #sterr
          jmp tbword
 
+         FIN
 * ---------------- numbers (SANE) ----------------
 * the text of the current cell -> nbval; C set: it is not a number. tbdec is
 * the decimal sign; the other one of . and , may part the thousands. A 0 in
@@ -2475,10 +2490,10 @@ tbwid    stz ssrow              ; the widths: what the texts need, 9 to 30,
          lda cvfrom             ; (Lotus's own widths stay, but for dates)
          cmp #9
          beq :w0
-         cmp #18
-         beq :w0
          cmp #16
-         bne :w3
+         bcc :w3
+         cmp #23                ; (DIF does not say them)
+         beq :w3
 :w0      lda sttyp
          cmp #4
          bne :wx
@@ -2514,6 +2529,7 @@ tbwid    stz ssrow              ; the widths: what the texts need, 9 to 30,
          rep #$20
          rts
 
+         DO TBL
 * ---------------- an AppleWorks spreadsheet ----------------
 SSROWS   = 999
 SSCOLS   = 127
@@ -3223,6 +3239,7 @@ csvwr    jsr tbsigns
          jsr cvput
 :fr      rts
 
+         FIN
 * ---- data ----
 stnh     dw 0
 sthnd    ds STMAXN+2*4
@@ -3233,6 +3250,7 @@ stcp     adrl 0
 stlp     adrl 0
 stlrow   dw 0
 stlcol   dw 0
+STEND
 stry     dw 0
 stsz     dw 0
 strow    dw 0

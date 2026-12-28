@@ -9,3 +9,9 @@
  asm rev.s
  knd #$8000
  sna reverse
+ asm sheets.s
+ knd #$8000
+ sna sheets
+ asm texts.s
+ knd #$8000
+ sna texts
